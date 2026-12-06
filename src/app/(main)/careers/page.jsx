@@ -55,7 +55,7 @@ export default async function CareersPage() {
     const careersData = await getCareers();
 
     return (<div>
-      <Banner h1="Careers at TEKZO" image={"/all-product-banner.webp"} title={"careers"}/>
+      <Banner h1="Careers at Salamat Innovation" image={"/all-product-banner.webp"} title={"careers"}/>
       <Breadcrumbs />
       <CareersClient jobs={rec(careersData)?.jobs}/>
     </div>);

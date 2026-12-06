@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ShoppingCart, Banknote, Sparkles } from "lucide-react";
-import { BiMobile } from "react-icons/bi";
 
 export default function MarketplaceHeader() {
     const pathname = usePathname();
@@ -25,11 +24,6 @@ export default function MarketplaceHeader() {
             label: "All New Devices",
             href: "/categories/electronic-devices", // Fixed path from duplicate /sell-your-device
             icon: Sparkles,
-        },
-        {
-            label: "All Refurbished Devices",
-            href: "/refurbished", // Fixed path from duplicate /sell-your-device
-            icon: BiMobile,
         },
     ];
 
