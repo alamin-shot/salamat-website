@@ -6,6 +6,7 @@ import GTM from "@/Components/GTM/GTM";
 import WebVitalsReporter from "@/Components/GTM/WebVitalsReporter";
 import Navbar2 from "@/Components/Navbar/Navbar2";
 import NavbarVisibilityWrapper from "@/Components/Navbar/NavbarVisibilityWrapper";
+import PageBackground from "@/Components/ReuseableComponent/PageBackground";
 import { rec, requireString } from "@/lib/json";
 import { str } from "@/lib/render";
 
@@ -138,7 +139,7 @@ export async function generateMetadata() {
 
 export default async function MainLayout({ children }) {
     const companySetting = await getSettings();
-    return (<div className="bg-[#EFF4F4]">
+    return (<PageBackground>
       <GTM />
       <WebVitalsReporter />
       {/* Structured Data JSON-LD */}
@@ -149,5 +150,5 @@ export default async function MainLayout({ children }) {
       <main className="grow p-3 md:px-5 lg:px-7 xl:px-10 ">{children}</main>
       <FooterPage companySetting={companySetting}/>
       <WhatsAppPopUp companySetting={companySetting}></WhatsAppPopUp>
-    </div>);
+    </PageBackground>);
 }

@@ -49,8 +49,10 @@ const Navbar2 = async ({ companySetting }) => {
       {/* FIXED MIDDLE LOGO/SVG AREA */}
       <div className="relative w-max h-[48.5px] flex items-center shrink-0 pb-1 ">
         <Image src="/navbar/navbar-middle.svg" alt="navbar middle shape svg" width={70} height={46} className="w-auto h-[64px] lg:h-[53px]" loading="eager"/>
-        <PreFetchLink prefetch={false} href={"/"}>
-          <Image src={str(rec(companySetting)?.company_logo) ?? ""} alt="logo" width={40} height={40} className="absolute left-1/2 -translate-x-1/2 -top-[0px] lg:top-1 ml-0.5 w-10 lg:w-9" loading="lazy"/>
+        {/* Logo box = the notch pill of navbar-middle.svg (x 52-113, y 0-29 of 162x64),
+            so any logo shape (square icon or wide wordmark) sits centered in it. */}
+        <PreFetchLink prefetch={false} href={"/"} aria-label="Home" className="absolute left-1/2 -translate-x-1/2 ml-[1px] flex items-center justify-center -top-[10px] h-[36px] w-[54px] lg:-top-[6px] lg:h-[32px] lg:w-[48px]">
+          <Image src={str(rec(companySetting)?.company_logo) ?? ""} alt="logo" width={120} height={40} className="max-h-full max-w-full w-auto h-auto object-contain" loading="eager"/>
         </PreFetchLink>
         <div className="absolute left-1/2 -translate-x-1/2 top-[26px] lg:top-6 nav-item-lg">
           <PreFetchLink prefetch={false} href={"/"} className={``}>

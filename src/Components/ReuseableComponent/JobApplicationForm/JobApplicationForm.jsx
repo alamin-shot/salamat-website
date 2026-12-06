@@ -43,6 +43,14 @@ export default function ApplicationForm({ slug }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
+        // Every field is required (file inputs are hidden overlays, so the
+        // browser bubble can be missed — validate explicitly too).
+        const labels = { name: "Name", email: "Email", phone: "Phone", photo: "Photo", gender: "Gender", age: "Age", skills: "Skills", reason_of_join: "Why Join Us?", choos_reason: "What sets you apart from others?", cv: "Resume / CV" };
+        const missing = Object.keys(labels).filter((k) => { const v = formData[k]; return v === null || v === undefined || String(v instanceof File ? v.name : v).trim() === ""; });
+        if (missing.length) {
+            setError(`Please fill in all required fields: ${missing.map((k) => labels[k]).join(", ")}`);
+            return;
+        }
         setLoading(true);
 
         try {
@@ -53,12 +61,9 @@ export default function ApplicationForm({ slug }) {
             data.append("phone", formData.phone);
             data.append("gender", formData.gender);
             data.append("age", formData.age);
-            if (formData.skills)
-                data.append("skills", formData.skills);
-            if (formData.reason_of_join)
-                data.append("reason_of_join", formData.reason_of_join);
-            if (formData.choos_reason)
-                data.append("choos_reason", formData.choos_reason);
+            data.append("skills", formData.skills);
+            data.append("reason_of_join", formData.reason_of_join);
+            data.append("choos_reason", formData.choos_reason);
             if (formData.cv)
                 data.append("cv", formData.cv);
             if (formData.photo)
@@ -170,10 +175,10 @@ export default function ApplicationForm({ slug }) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="space-y-2">
                 <label className="block font-bold text-slate-700 text-sm">
-                  Photo (Max 2mb)
+                  Photo (Max 2mb) *
                 </label>
                 <div className="relative group">
-                  <input type="file" name="photo" accept="image/jpg,image/jpeg,image/png" onChange={handleChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
+                  <input type="file" name="photo" required accept="image/jpg,image/jpeg,image/png" onChange={handleChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
                   <div className="flex items-center px-4 py-3 rounded-full border border-slate-200 text-slate-400 text-sm group-hover:border-orange-300 transition-all">
                     <ImageIcon size={18} className="text-orange-400 mr-2 shrink-0"/>
                     <span className="truncate">
@@ -201,21 +206,21 @@ export default function ApplicationForm({ slug }) {
             </div>
             <div className="space-y-2">
               <label className="block font-bold text-slate-700 text-sm">
-                Skills
+                Skills *
               </label>
-              <textarea name="skills" value={formData.skills} onChange={handleChange} rows={3} className="w-full px-6 py-4 rounded-3xl border border-slate-200 outline-none focus:border-orange-400 resize-none transition-all"/>
+              <textarea name="skills" required value={formData.skills} onChange={handleChange} rows={3} className="w-full px-6 py-4 rounded-3xl border border-slate-200 outline-none focus:border-orange-400 resize-none transition-all"/>
             </div>
             <div className="space-y-2">
               <label className="block font-bold text-slate-700 text-sm">
-                Why Join Us?
+                Why Join Us? *
               </label>
-              <textarea name="reason_of_join" value={formData.reason_of_join} onChange={handleChange} rows={3} className="w-full px-6 py-4 rounded-3xl border border-slate-200 outline-none focus:border-orange-400 resize-none transition-all"/>
+              <textarea name="reason_of_join" required value={formData.reason_of_join} onChange={handleChange} rows={3} className="w-full px-6 py-4 rounded-3xl border border-slate-200 outline-none focus:border-orange-400 resize-none transition-all"/>
             </div>
             <div className="space-y-2">
               <label className="block font-bold text-slate-700 text-sm">
-                What sets you apart from others?
+                What sets you apart from others? *
               </label>
-              <textarea name="choos_reason" value={formData.choos_reason} onChange={handleChange} rows={3} className="w-full px-6 py-4 rounded-3xl border border-slate-200 outline-none focus:border-orange-400 resize-none transition-all"/>
+              <textarea name="choos_reason" required value={formData.choos_reason} onChange={handleChange} rows={3} className="w-full px-6 py-4 rounded-3xl border border-slate-200 outline-none focus:border-orange-400 resize-none transition-all"/>
             </div>
             <div className="space-y-2">
               <label className="block font-bold text-slate-700 text-sm">

@@ -129,7 +129,7 @@ export default function HeroSection() {
             <div className="absolute -inset-6 rounded-3xl border-2 border-dashed border-gray-200/50 opacity-40" />
 
             <motion.div
-              className="relative w-full aspect-4/5 rounded-3xl overflow-hidden bg-gray-100 border-2 border-gray-200 group"
+              className="relative w-full aspect-4/5 lg:aspect-auto lg:h-[560px] xl:h-[620px] rounded-3xl overflow-hidden bg-gray-100 border-2 border-gray-200 group"
               initial={{ opacity: 0, y: 60 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.1, ease: customEase, delay: 0.4 }}
