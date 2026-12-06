@@ -1,70 +1,42 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { Swiper } from "swiper/react";
-
+import React, { useState } from "react";
+import LazySwiper from "./LazySwiper";
 
 import { Autoplay, Pagination, Navigation } from "swiper/modules";
 import SkeletonFlashSell from "@/Components/Home/FlashSale/SkeletonFlashSell";
 
 export default function SwiperSlider22({ children }) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const progressCircle = useRef(null);
-  const progressContent = useRef(null);
+    const [isLoaded, setIsLoaded] = useState(false);
 
-  const onAutoplayTimeLeft = (s, time, progress) => {
-    if (!progressCircle.current) return;
-    progressCircle.current.style.setProperty("--progress", 1 - progress);
-    progressContent.current.textContent = `${Math.ceil(time / 1000)}s`;
-  };
-
-  return (
-    <div className="relative w-full">
-      {/* 1. Skeleton Loader: active until Swiper has fully initiated */}
-      {!isLoaded && <SkeletonFlashSell></SkeletonFlashSell>}
-
-      {/* 2. Swiper Container: hidden without collapsing layout, fades in smoothly */}
-      <div
-        className={`w-full transition-opacity duration-300 ${
-          isLoaded
-            ? "opacity-100 h-auto visible"
-            : "opacity-0 h-0 overflow-hidden invisible"
-        }`}
-      >
-        <Swiper
-          spaceBetween={15}
-          speed={1200}
-          centeredSlides={false}
-          autoplay={{
-            delay: 2000,
+    return (<div className="relative w-full">
+      {/* 1. Skeleton Loader: overlays the swiper (doesn't affect layout height) */}
+      {!isLoaded && (<div className="absolute inset-0">
+          <SkeletonFlashSell></SkeletonFlashSell>
+        </div>)}
+      {/* 2. Swiper Container: stays in normal flow (real height) the whole
+           time so the page never collapses/re-expands around it — only its
+           opacity toggles once initialized. */}
+      <div className={`w-full transition-opacity duration-300 ${isLoaded ? "opacity-100" : "opacity-0"}`}>
+        <LazySwiper spaceBetween={15} speed={1000} centeredSlides={false} autoplay={{
+            delay: 4000,
             disableOnInteraction: false,
-          }}
-          pagination={{ clickable: true }}
-          navigation={false}
-          modules={[Autoplay, Pagination, Navigation]}
-          onAutoplayTimeLeft={onAutoplayTimeLeft}
-          onInit={() => setIsLoaded(true)}
-          className="mySwiper22 relative"
-          slidesPerView={2}
-          breakpoints={{
+        }} pagination={{ clickable: true }} navigation={false} modules={[Autoplay, Pagination, Navigation]} onInit={() => setIsLoaded(true)} className="mySwiper22 relative [&_.swiper-wrapper]:!flex [&_.swiper-wrapper]:!items-stretch [&_.swiper-slide]:!h-auto [&_.swiper-slide>*]:!h-full" slidesPerView={2} breakpoints={{
             640: {
-              slidesPerView: 2,
-              spaceBetween: 20,
+                slidesPerView: 2,
+                spaceBetween: 20,
             },
             768: {
-              slidesPerView: 4,
-              spaceBetween: 25,
+                slidesPerView: 4,
+                spaceBetween: 25,
             },
             1024: {
-              slidesPerView: 4,
-              spaceBetween: 30,
+                slidesPerView: 4,
+                spaceBetween: 30,
             },
-          }}
-        >
+        }}>
           {children}
-        </Swiper>
+        </LazySwiper>
       </div>
-
-    </div>
-  );
+    </div>);
 }

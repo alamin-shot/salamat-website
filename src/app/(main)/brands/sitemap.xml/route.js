@@ -1,20 +1,32 @@
+import { fieldsOf, orList, requireString, toDateInput } from "@/lib/json";
+
+const INTERNAL_API_TOKEN = process.env.INTERNAL_API_TOKEN;
+
 export async function GET() {
-    const baseUrl = (process.env.NEXT_PUBLIC_URL || 'https://tekzo.com.bd').replace(/\/$/, '');
+    const baseUrl = (process.env.NEXT_PUBLIC_URL || 'https://www.tekzo.com.bd').replace(/\/$/, '');
 
     try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/brands`, {
+            headers: {
+                Accept: "application/json",
+                ...(INTERNAL_API_TOKEN && { "X-Internal-Token": INTERNAL_API_TOKEN }),
+            },
             next: { revalidate: 3600 },
         });
 
-        if (!res.ok) throw new Error("API failed");
+        if (!res.ok)
+            throw new Error("API failed");
 
+        // Same throw-to-fallback behaviour as before for bad payloads
+        // (see categories/sitemap.xml/route.ts).
         const json = await res.json();
-        const brands = json.data || [];
+        const brands = orList(fieldsOf(json).data);
 
-        const urls = brands.map((brand) => {
-            const safeSlug = brand.slug.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const urls = brands.map((entry) => {
+            const brand = fieldsOf(entry);
+            const safeSlug = requireString(brand.slug).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const lastModDate = brand.updated_at
-                ? new Date(brand.updated_at).toISOString().split('T')[0]
+                ? new Date(toDateInput(brand.updated_at)).toISOString().split('T')[0]
                 : new Date().toISOString().split('T')[0];
 
             return `
@@ -43,7 +55,8 @@ export async function GET() {
             },
         });
 
-    } catch (error) {
+    }
+    catch (error) {
         const errorSitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>

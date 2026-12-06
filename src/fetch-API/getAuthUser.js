@@ -1,6 +1,7 @@
 "use server";
 import fetchAPI from "@/utils/fetchAPI";
 import { cookies } from "next/headers";
+import { rec } from "@/lib/json";
 
 export async function getAuthUser() {
     const cookieStore = await cookies();
@@ -12,8 +13,9 @@ export async function getAuthUser() {
 
     try {
         const data = await fetchAPI("/customer/profile");
-        return data?.data || null;
-    } catch (error) {
+        return rec(data)?.data || null;
+    }
+    catch (error) {
         return null;
     }
 }

@@ -1,32 +1,42 @@
 "use client";
 
 import { useEffect } from "react";
+import { pushDataLayer } from "@/tracking/dataLayer";
+import { fieldsOf, orList, rec, requireString } from "@/lib/json";
+
+// `cartItems?.length` as the JS read it (strings and arrays have a length).
+const lengthOf = (value) => (typeof value === "string" ? value.length : rec(value)?.length);
 
 export default function CheckoutTracker({ cartItems }) {
-
     useEffect(() => {
-        if (!cartItems?.length) return;
+        if (!lengthOf(cartItems))
+            return;
+        // A non-array with a length threw at `.map` before; orList keeps that.
+        const list = orList(cartItems);
 
-        const items = cartItems.map((item) => ({
-            item_id:  item.productId || item?.id || item?.product_id || item?.variant?.product_id,
-            item_name: item?.product?.product_name,
-            item_brand: item?.product?.brand?.name || item?.brand?.name,
-            item_category: item?.product?.category?.name || item?.category?.name,
-            quantity: item?.quantity || 1,
-            price: item?.variant?.final_price || 0,
-            item_variant: item?.variant?.attribute_value ? item?.variant?.attribute_value.split(',').join('/') : '',
-            item_sku: item?.variant?.sku,
-        }));
+        const items = list.map((entry) => {
+            const item = fieldsOf(entry); // `item.productId` threw for a null entry
+            const variant = rec(item.variant);
+            const product = rec(item.product);
+            return {
+                item_id: item.productId || item.id || item.product_id || variant?.product_id,
+                item_name: product?.product_name,
+                item_brand: rec(product?.brand)?.name || rec(item.brand)?.name,
+                item_category: rec(product?.category)?.name || rec(item.category)?.name,
+                quantity: item.quantity || 1,
+                price: variant?.final_price || 0,
+                item_variant: variant?.attribute_value ? requireString(variant.attribute_value).split(",").join("/") : "",
+                item_sku: variant?.sku,
+            };
+        });
 
-        const totalValue = cartItems.reduce(
-            (sum, item) =>
-                sum + (item?.variant?.final_price || 0) * (item?.quantity || 1),
-            0
-        );
+        // `sum + (final_price || 0) * (quantity || 1)` — `*` applies ToNumber.
+        const totalValue = list.reduce((sum, entry) => {
+            const item = rec(entry);
+            return sum + Number(rec(item?.variant)?.final_price || 0) * Number(item?.quantity || 1);
+        }, 0);
 
-        window.dataLayer = window.dataLayer || [];
-
-        window.dataLayer.push({
+        pushDataLayer({
             event: "begin_checkout",
             ecommerce: {
                 currency: "BDT",

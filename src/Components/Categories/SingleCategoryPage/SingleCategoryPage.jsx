@@ -1,9 +1,7 @@
 const SingleCategoryPage = () => {
-  return (
-    <div>
+    return (<div>
       <h1>single category page</h1>
-    </div>
-  );
+    </div>);
 };
 
 export default SingleCategoryPage;

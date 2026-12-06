@@ -1,129 +1,175 @@
 import Banner from "@/Components/ReuseableComponent/Banner";
+import ProductListJsonLd from "@/Components/SEO/ProductListJsonLd";
 import Section from "@/Components/ReuseableComponent/Section";
-import TitleHeading from "@/Components/ReuseableComponent/TitleHeading";
-import Title from "@/Components/ReuseableComponent/Title";
 import FlashSaleCountdown from "@/Components/Home/FlashSale/FlashSaleCountdown";
-import fetchAPI from "@/utils/fetchAPI";
+import { getFlashSaleData, DEFAULT_FLASH_SALE_SEO } from "@/lib/api";
 import NoProductFound from "@/Components/ReuseableComponent/NoProductFound";
 import Breadcrumbs from "@/Components/ReuseableComponent/Breadcrumbs";
-import { MdFlashOn } from "react-icons/md";
+import { MdVerified } from "react-icons/md";
 import CardMain from "@/Components/ReuseableComponent/CardMain";
+import Image from "next/image";
+import PageDescription from "@/Components/Description/PageDescription";
+import Filter from "@/Components/Shop/Filter";
+import { filterAndSortProducts } from "@/utils/filterProducts";
+import { lengthStrict, lowerOpt, rec, requireString } from "@/lib/json";
+import { idKey, nodeOf, str } from "@/lib/render";
+import { tagsOr } from "@/lib/seo/metadata";
 
-async function getFlashSaleProducts() {
-  try {
-    const result = await fetchAPI("/flash-sales");
-    return result?.data?.products || [];
-  } catch (err) {
-    console.error("Flash sale fetch error:", err);
-    return [];
-  }
+export const revalidate = 3600;
+
+export async function generateMetadata() {
+    const data = await getFlashSaleData();
+    const seo = data?.seoData || DEFAULT_FLASH_SALE_SEO;
+
+    const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
+    const title = str(seo?.title) || "Flash Sale Gadgets in Bangladesh";
+    const description = str(seo?.description) ||
+        "Shop the latest Flash Sale deals at TEKZO Bangladesh. Save big on smartphones, chargers, power banks, cables, and audio devices. Limited-time offers available online.";
+    const canonical = str(seo?.canonical) || `${baseUrl}/flash-sale`;
+    const siteName = str(seo?.siteName) || "TEKZO";
+    const keywords = tagsOr(seo?.tags, [
+        "Flash Sale Bangladesh",
+        "Gadget Flash Sale",
+        "Smartphone Deals Bangladesh",
+        "Tech Accessories Sale",
+        "Power Bank Sale",
+        "USB Cable Offer",
+        "Fast Charger Sale",
+        "Mobile Accessories Discount",
+        "TEKZO Flash Sale",
+        "Electronics Offer Bangladesh",
+        "Online Gadget Store Bangladesh",
+    ]);
+
+    // Always truthy (string fallback); `.startsWith` on a truthy non-string threw; kept.
+    let ogImage = requireString(seo?.banner || seo?.info_banner || seo?.logo || "/sidebar-icons/offers.png");
+    if (ogImage && ogImage.startsWith("/")) {
+        ogImage = `${baseUrl}${ogImage}`;
+    }
+
+    return {
+        title,
+        description,
+        keywords,
+        metadataBase: new URL(baseUrl),
+        alternates: {
+            canonical,
+        },
+        openGraph: {
+            title,
+            description,
+            url: canonical,
+            siteName,
+            type: "website",
+            locale: "en_US",
+            images: [
+                {
+                    url: ogImage,
+                    width: 1200,
+                    height: 630,
+                    alt: title,
+                },
+            ],
+        },
+        twitter: {
+            card: "summary_large_image",
+            title,
+            description,
+            images: [ogImage],
+        },
+        robots: {
+            index: true,
+            follow: true,
+            googleBot: {
+                index: true,
+                follow: true,
+                "max-image-preview": "large",
+                "max-snippet": -1,
+            },
+        },
+        other: {
+            "content-signal": "search=yes,ai-train=no",
+        },
+    };
 }
 
-export const metadata = {
-  title: "Flash Sale — Limited Time Deals",
-  description:
-    "Grab the best flash sale deals before they're gone. Limited time offers on top products.",
-  openGraph: {
-    title: "Flash Sale — Limited Time Deals",
-    description:
-      "Grab the best flash sale deals before they're gone. Limited time offers on top products.",
-    images: [
-      {
-        url: "/flashsale/flashsale-cover.jpg",
-        width: 800,
-        height: 600,
-        alt: "Flash Sale",
-      },
-    ],
-    type: "website",
-    siteName: "Tekzo",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Flash Sale — Limited Time Deals",
-    description:
-      "Grab the best flash sale deals before they're gone. Limited time offers on top products.",
-    images: [
-      {
-        url: "/flashsale/flashsale-cover.jpg",
-        width: 800,
-        height: 600,
-        alt: "Flash Sale",
-      },
-    ],
-  },
-  alternates: {
-    canonical: "https://www.tekzo.com.bd/shop/offer/flash-sale",
-  },
-};
+export default async function FlashSalePage({ searchParams }) {
+    const resolvedSearchParams = await searchParams;
+    const currentFilters = {
+        min_price: resolvedSearchParams?.min_price || "",
+        max_price: resolvedSearchParams?.max_price || "",
+        sort_by: resolvedSearchParams?.sort_by || "",
+        brand: resolvedSearchParams?.brand || "",
+        category: resolvedSearchParams?.category || "",
+        stock: resolvedSearchParams?.stock || "",
+    };
 
-export default async function FlashSalePage() {
-  const products = await getFlashSaleProducts();
+    const { products, endAt, description, seoData } = await getFlashSaleData(currentFilters);
+    const displayProducts = filterAndSortProducts(products, currentFilters);
 
-  return (
-    <div className="bg-gray-50/30 min-h-screen">
-      <Banner image="/flashsale/flashsale-cover.jpg" title="Flash Sale" />
+    const seo = seoData || DEFAULT_FLASH_SALE_SEO;
+    const pageDescription = description || seo?.page_description || "";
 
+    const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
+    const canonicalUrl = seo?.canonical || `${baseUrl}/flash-sale`;
+
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: seo?.title || "Flash Sale Gadgets in Bangladesh",
+        description: seo?.description,
+        url: canonicalUrl,
+        ...(seo?.banner ? { image: seo.banner } : {}),
+    };
+
+    return (<div className="min-h-screen">
+      <ProductListJsonLd products={displayProducts} path="/flash-sale" name={jsonLd.name} description={jsonLd.description}/>
+      <Banner image={seo?.banner || seo?.info_banner || "/flashsale/flashsale-cover.jpg"} title={seo?.title || "Flash Sale"} h1={undefined} hideImageOnMobile={undefined}/>
       <main>
         <Breadcrumbs />
-
         <Section>
           <div>
-            {/* Page Header */}
-            <TitleHeading>
-              <div className="flex items-center gap-2">
-                <MdFlashOn className="text-2xl md:text-3xl text-[#e96c27]" />
-                <Title>Flash Sale</Title>
+            {/* Header with Logo, Title, Verification Tick Mark & Countdown */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              {/* Left: Logo + Title */}
+              <div className="flex items-center gap-3 lg:gap-4 min-w-0">
+                {/* Logo Icon */}
+                <div className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 p-2 shrink-0 rounded-full border-3 border-gray-200 flex items-center justify-center overflow-hidden bg-linear-to-br from-gray-50 to-gray-100 shadow-sm">
+                  <Image src={str(seo?.logo || "/sidebar-icons/offers.png") ?? ""} alt={str(seo?.title || "Flash Sale") ?? ""} width={80} height={80} className="object-contain w-full h-full"/>
+                </div>
+                {/* Title & Verification Tick Mark */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
+                      {nodeOf(seo?.title || (seo?.siteName ? `${String(seo.siteName)} Flash Sale` : "TEKZO Flash Sale"))}
+                    </h1>
+                    <MdVerified className="text-blue-500 text-lg lg:text-xl shrink-0"/>
+                  </div>
+                  <p className="text-xs lg:text-sm text-gray-500">
+                    {nodeOf(seo?.description || "Limited time deals \u2014 shop now before they're gone!")}
+                  </p>
+                </div>
               </div>
-
-              {/* Countdown */}
-              <div className="flex flex-col items-end gap-1">
-                <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest hidden sm:block">
-                  Offer Ending In:
-                </p>
-                <FlashSaleCountdown />
+              {/* Right / Next Line on Mobile: Countdown */}
+              <div className="flex flex-row sm:flex-col items-center sm:items-end justify-end gap-3 sm:justify-center gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
+                <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Offer Ending In:</p>
+                <FlashSaleCountdown endAt={endAt}/>
               </div>
-            </TitleHeading>
-
-            {/* Sub-heading */}
-            <p className="text-sm text-gray-500 mb-6 -mt-2">
-              Limited time deals — shop now before they&apos;re gone!
+            </div>
+            {/* Filter Section */}
+            <Filter currentFilters={currentFilters}/>
+            {/* Item count */}
+            <p className="text-xs lg:text-sm text-gray-500 my-3">
+              Showing <span className="font-semibold text-gray-900">{displayProducts.length}</span> of{" "}
+              <span className="font-semibold text-gray-900">{nodeOf(lengthStrict(products))}</span> deals
             </p>
-
             {/* Product Grid */}
-            {products.length > 0 ? (
-              <div className="grid grid-cols-2 lg:grid-cols-4 my-gap my-my">
-                {products.map((product) => (
-                  <CardMain
-                    key={product.id}
-                    product={product}
-                    name={product?.product_name}
-                    category={product?.category?.name}
-                    categoryLink={product?.category?.slug?.toLowerCase()}
-                    badge={product?.badge}
-                    currentPrice={product?.final_price}
-                    originalPrice={product?.regular_price}
-                    discountPercentage={product?.discount_label}
-                    discountAmount={product?.discount_amount}
-                    rating={product?.rating}
-                    image={product?.product_image}
-                    link={product?.slug}
-                    isStock={product?.is_stock}
-                    productData={product}
-                    from={"flash-sale"}
-                  />
-                ))}
-              </div>
-            ) : (
-              <>
-                <title>No Products Found - Tekzo</title>
-
-                <NoProductFound />
-              </>
-            )}
+            {displayProducts.length > 0 ? (<div className="grid grid-cols-2 lg:grid-cols-4 my-gap my-my">
+                {displayProducts.map((product) => (<CardMain key={idKey(product)} product={product} name={rec(product)?.product_name} category={rec(rec(product)?.category)?.name} categoryLink={lowerOpt(rec(rec(product)?.category)?.slug)} badge={rec(product)?.badge} currentPrice={rec(product)?.final_price} originalPrice={rec(product)?.regular_price} discountPercentage={rec(product)?.discount_label} discountAmount={rec(product)?.discount_amount} rating={rec(product)?.rating} image={rec(product)?.product_image} link={rec(product)?.slug} isStock={rec(product)?.is_stock} productData={product} from={"flash-sale"}/>))}
+              </div>) : (<NoProductFound />)}
           </div>
         </Section>
+        <PageDescription title={`Learn More About ${String(seo?.siteName || "TEKZO")} Flash Sale`} description={pageDescription}/>
       </main>
-    </div>
-  );
+    </div>);
 }

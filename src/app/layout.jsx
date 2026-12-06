@@ -1,70 +1,45 @@
-export const dynamic = "force-dynamic";
-import { Exo_2 } from "next/font/google";
 import "./globals.css";
+import Script from "next/script";
 import { CounterProvider } from "@/context/CounterContext";
 import { CompareProvider } from "@/context/CompareContext";
-import EntryPopup from "@/Components/EntryPopup";
-import { getCart } from "@/library/getCart";
-import fetchAPI from "@/utils/fetchAPI";
-import { cookies } from "next/headers";
+import WelcomePopup from "@/Components/WelcomePopup";
+import RouterStaleRecovery from "@/Components/ReuseableComponent/CustomUIComponent/RouterStaleRecovery";
+import { switzer, bornomala, bornomalaTaka } from "@/lib/fonts";
 
-const exo2 = Exo_2({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
-
-async function getInitialCounts() {
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("auth_token")?.value;
-    if (!token) return { cartCount: 0, wishlistCount: 0 };
-
-    const [cartRes, wishlistRes] = await Promise.allSettled([
-      getCart(),
-      fetchAPI("/customer/wishlists"),
-    ]);
-
-    const cartCount =
-      cartRes.status === "fulfilled" ? (cartRes.value?.items?.length ?? 0) : 0;
-
-    const wishlistPayload =
-      wishlistRes.status === "fulfilled" ? (wishlistRes.value?.data ?? {}) : {};
-    const wishlistItems =
-      wishlistPayload.wishlists ??
-      wishlistPayload.wishlistItems ??
-      wishlistPayload.cartItems ??
-      wishlistPayload.items ??
-      (Array.isArray(wishlistPayload) ? wishlistPayload : []);
-    const wishlistCount = Array.isArray(wishlistItems)
-      ? wishlistItems.length
-      : 0;
-
-    return { cartCount, wishlistCount };
-  } catch {
-    return { cartCount: 0, wishlistCount: 0 };
-  }
-}
-
-export default async function RootLayout({ children }) {
-  const { cartCount, wishlistCount } = await getInitialCounts();
-
-  return (
-    <html lang="en">
-      <body
-        className={`${exo2.className} antialiased`}
-        suppressHydrationWarning={true}
-      >
-        <CounterProvider
-          initialCartCount={cartCount}
-          initialWishlistCount={wishlistCount}
-        >
+export default function RootLayout({ children }) {
+    return (<html lang="en" className={`${switzer.variable} ${bornomalaTaka.variable} ${bornomala.variable}`}>
+      <body className={`${switzer.className} font-sans antialiased`} suppressHydrationWarning={true}>
+        <CounterProvider>
           <CompareProvider>
-            {/* <EntryPopup /> */}
+            <WelcomePopup />
+            <RouterStaleRecovery />
             {children}
           </CompareProvider>
         </CounterProvider>
+        {/* Patch native form.submit() to use requestSubmit() instead.
+            GTM's built-in "Form Submission" auto-event trigger calls
+            form.submit() after tracking, which bypasses the submit
+            event entirely. React 19's <form action={fn}> (Server
+            Actions) relies on that event, so it throws "A React form
+            was unexpectedly submitted" when GTM calls submit() directly.
+            requestSubmit() fires a real, cancelable submit event so
+            React's action handling keeps working correctly.
+            beforeInteractive scripts must live in the root layout. */}
+        <Script id="patch-form-submit" strategy="beforeInteractive" dangerouslySetInnerHTML={{
+            __html: `
+            (function () {
+              if (typeof HTMLFormElement === 'undefined') return;
+              var nativeSubmit = HTMLFormElement.prototype.submit;
+              HTMLFormElement.prototype.submit = function () {
+                if (this.requestSubmit) {
+                  this.requestSubmit();
+                } else {
+                  nativeSubmit.call(this);
+                }
+              };
+            })();
+          `,
+        }}/>
       </body>
-    </html>
-  );
+    </html>);
 }

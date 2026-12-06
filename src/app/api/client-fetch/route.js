@@ -1,7 +1,24 @@
-import {cookies} from "next/headers";
-import {NextResponse} from "next/server";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { fieldsOf } from "@/lib/json";
 
 const BASE_API_URL = process.env.NEXT_PUBLIC_API_URL;
+const INTERNAL_API_TOKEN = process.env.INTERNAL_API_TOKEN;
+
+// Endpoints guests may call without an auth_token (checkout, payment retry,
+// order tracking and warranty claims).
+const GUEST_ENDPOINTS = [
+    "/customer/gust-phone-verify-request",
+    "/customer/gust-phone-verify",
+    "/customer/gust-buy-now",
+    "/customer/gust-repay",
+    "/customer/gust-check-coupon",
+    "/order-tracking",
+    "/customer/warranty-claims",
+];
+
+// `GUEST_ENDPOINTS.includes(endpoint)` for an endpoint of any type.
+const isGuestEndpoint = (endpoint) => GUEST_ENDPOINTS.some((e) => e === endpoint);
 
 export async function POST(request) {
     const cookieStore = await cookies();
@@ -14,30 +31,43 @@ export async function POST(request) {
         const endpoint = formData.get("_endpoint");
         formData.delete("_endpoint");
 
+        if (!token && !isGuestEndpoint(endpoint)) {
+            return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+        }
+
         const response = await fetch(`${BASE_API_URL}${endpoint}`, {
             method: "POST",
             headers: {
-                ...(token && {Authorization: `Bearer ${token}`}),
+                Accept: "application/json",
+                ...(token && { Authorization: `Bearer ${token}` }),
+                ...(INTERNAL_API_TOKEN && { "X-Internal-Token": INTERNAL_API_TOKEN }),
             },
             body: formData,
         });
 
         const data = await response.json();
-        return NextResponse.json(data, {status: response.status});
+        return NextResponse.json(data, { status: response.status });
     }
 
-    const {endpoint, method, body} = await request.json();
+    const payload = await request.json();
+    const { endpoint, method, body } = fieldsOf(payload);
+
+    if (!token && !isGuestEndpoint(endpoint)) {
+        return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
 
     const response = await fetch(`${BASE_API_URL}${endpoint}`, {
-        method: method || "POST",
+        // fetch stringifies `method` itself; String() is the same conversion.
+        method: String(method || "POST"),
         headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
-            ...(token && {Authorization: `Bearer ${token}`}),
+            ...(token && { Authorization: `Bearer ${token}` }),
+            ...(INTERNAL_API_TOKEN && { "X-Internal-Token": INTERNAL_API_TOKEN }),
         },
-        ...(body && {body: JSON.stringify(body)}),
+        ...(body ? { body: JSON.stringify(body) } : {}),
     });
 
     const data = await response.json();
-    return NextResponse.json(data, {status: response.status});
+    return NextResponse.json(data, { status: response.status });
 }

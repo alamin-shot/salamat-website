@@ -60,7 +60,7 @@ export default function DropdownModal({ title }) {
               {items.map((item, index) => (
                 <span
                   key={index}
-                  className="p-2 px-3 text-gray-700 font-thin rounded-lg hover:bg-gray-100 cursor-pointer border-[0.5px] border-transparent active:border-secondary/50 duration-300 "
+                  className="p-2 px-3 text-gray-700 font-light rounded-lg hover:bg-gray-100 cursor-pointer border-[0.5px] border-transparent active:border-secondary/50 duration-300 "
                 >
                   {item}
                 </span>

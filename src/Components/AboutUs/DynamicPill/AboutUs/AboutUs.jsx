@@ -5,14 +5,12 @@ import { CertificationSection } from "./Certifications";
 import OurPartners from "./OurPartners";
 
 const AboutUs = () => {
-  return (
-    <div className="">
+    return (<div className="">
       <OurJourney></OurJourney>
       <SocialMediaPresence></SocialMediaPresence>
       <CertificationSection></CertificationSection>
       <OurPartners></OurPartners>
-    </div>
-  );
+    </div>);
 };
 
 export default AboutUs;

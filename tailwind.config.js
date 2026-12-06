@@ -9,7 +9,15 @@ module.exports = {
     "./src/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
-    extend: {},
+    extend: {
+      fontFamily: {
+        sans: ["var(--font-switzer)", "var(--font-bornomala)", "sans-serif"],
+        switzer: ["var(--font-switzer)", "var(--font-bornomala)", "sans-serif"],
+        bornomala: ["var(--font-bornomala)", "var(--font-switzer)", "sans-serif"],
+        bengali: ["var(--font-bornomala)", "var(--font-switzer)", "sans-serif"],
+        bangla: ["var(--font-bornomala)", "var(--font-switzer)", "sans-serif"],
+      },
+    },
   },
   plugins: [require("@tailwindcss/typography")],
 };

@@ -5,7 +5,11 @@ import { MdArrowForwardIos } from "react-icons/md";
 import { FaStar } from "react-icons/fa";
 import Link from "next/link";
 import { useState } from "react";
-import CartModal from "./CartModal";
+import dynamic from "next/dynamic";
+
+// framer-motion + the modal UI only ship once the user actually opens it,
+// instead of bloating every listing page's initial JS bundle.
+const CartModal = dynamic(() => import("./CartModal"), { ssr: false });
 
 const PreOwnedCard = ({
   name,
@@ -20,6 +24,10 @@ const PreOwnedCard = ({
   quantity,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [hasOpenedCart, setHasOpenedCart] = useState(false);
+  if (isModalOpen && !hasOpenedCart) {
+    setHasOpenedCart(true);
+  }
   // Inputs
   currentPrice = Math.trunc(Number(currentPrice) || 0);
   originalPrice = Math.trunc(Number(originalPrice) || 0);
@@ -49,8 +57,8 @@ const PreOwnedCard = ({
             sizes="(max-width: 768px) 50vw, 25vw"
           />
         </div>
-        <div className="absolute -bottom-2 -left-2 -right-2  text-[9.5px] md:text-xs lg:text-sm xl:text-base px-2 md:px-4 xl:px-5 h-5 md:h-8 lg:h-10 xl:h-12 flex justify-between items-center  text-teal-600 font-thin bg-[#eaeaea] w-full z-500"></div>
-        <div className="absolute bottom-0 left-0  text-[9.5px] md:text-xs lg:text-sm xl:text-base px-2 md:px-4 xl:px-5 h-5 md:h-8 lg:h-10 xl:h-12 flex justify-between items-center  text-teal-600 font-thin bg-[#eaeaea] w-full z-500">
+        <div className="absolute -bottom-2 -left-2 -right-2  text-[9.5px] md:text-xs lg:text-sm xl:text-base px-2 md:px-4 xl:px-5 h-5 md:h-8 lg:h-10 xl:h-12 flex justify-between items-center  text-teal-600 font-light bg-[#eaeaea] w-full z-500"></div>
+        <div className="absolute bottom-0 left-0  text-[9.5px] md:text-xs lg:text-sm xl:text-base px-2 md:px-4 xl:px-5 h-5 md:h-8 lg:h-10 xl:h-12 flex justify-between items-center  text-teal-600 font-light bg-[#eaeaea] w-full z-500">
           <p>Smartphone</p>
           <div className=" text-[9.5px] lg:text-sm">Quantity: {quantity}</div>
         </div>
@@ -76,13 +84,13 @@ const PreOwnedCard = ({
                 ৳ {currentPrice?.toLocaleString()}
               </span>
               {originalPrice && discountPercentage && (
-                <span className="text-gray-400 line-through text-[10px] md:text-sm font-normal">
+                <span className="text-gray-600 line-through text-[10px] md:text-sm font-normal">
                   ৳ {originalPrice?.toLocaleString()}
                 </span>
               )}
             </div>
             {discountPercentage && (
-              <span className="bg-[#f16a23]/10 text-[#f16a23] ml-1 md:ml-2 px-1 md:px-2 py-0.5 rounded text-[9px] md:text-xs font-semibold md:font-bold uppercase tracking-wide">
+              <span className="bg-primary/10 text-primary ml-1 md:ml-2 px-1 md:px-2 py-0.5 rounded text-[9px] md:text-xs font-semibold md:font-bold uppercase tracking-wide">
                 {discountPercentage}
               </span>
             )}
@@ -113,7 +121,7 @@ const PreOwnedCard = ({
       </div>
       {/* product rating */}
       <div className="absolute -right-1 -bottom-1 lg:-right-2 lg:-bottom-2 bg-white rounded-full p-1 lg:p-1.5">
-        <div className="bg-linear-to-br from-[#13A587] to-[#F16A23] rounded-full p-px lg:p-[1.5px] ">
+        <div className="bg-linear-to-br from-secondary to-primary rounded-full p-px lg:p-[1.5px] ">
           <div className="w-[28px] h-[28px] md:w-14  md:h-14 lg:w-13 lg:h-13  xl:w-15 xl:h-15 2xl:w-15 2xl:h-15 rounded-full bg-white text-primary  text-[8px] md:text-base lg:text-sm xl:text-base flex justify-center items-center ">
             <FaStar className="mr-0.5 md:mr-1 lg:mr-0.5 xl:mr-1 text-[8px] md:text-lg lg:text-sm" />
             <FaStar className="mr-0.5 md:mr-1 lg:mr-0.5 xl:mr-1 text-[8px] md:text-lg lg:text-sm" />
@@ -121,14 +129,16 @@ const PreOwnedCard = ({
           </div>
         </div>
       </div>
-      <CartModal
-        isModalOpen={isModalOpen}
-        setIsModalOpen={setIsModalOpen}
-        name={name}
-        currentPrice={currentPrice}
-        image={image}
-        slug={link}
-      ></CartModal>
+      {hasOpenedCart && (
+        <CartModal
+          isModalOpen={isModalOpen}
+          setIsModalOpen={setIsModalOpen}
+          name={name}
+          currentPrice={currentPrice}
+          image={image}
+          slug={link}
+        />
+      )}
     </div>
   );
 };

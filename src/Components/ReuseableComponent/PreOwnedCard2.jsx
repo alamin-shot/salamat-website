@@ -5,7 +5,11 @@ import { MdArrowForwardIos } from "react-icons/md";
 import { FaStar } from "react-icons/fa";
 import Link from "next/link";
 import { useState } from "react";
-import CartModal from "./CartModal";
+import dynamic from "next/dynamic";
+
+// framer-motion + the modal UI only ship once the user actually opens it,
+// instead of bloating every listing page's initial JS bundle.
+const CartModal = dynamic(() => import("./CartModal"), { ssr: false });
 
 const PreOwnedCard2 = ({
   name,
@@ -20,12 +24,16 @@ const PreOwnedCard2 = ({
   quantity,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [hasOpenedCart, setHasOpenedCart] = useState(false);
+  if (isModalOpen && !hasOpenedCart) {
+    setHasOpenedCart(true);
+  }
   // Inputs
   currentPrice = Math.trunc(Number(currentPrice) || 0);
   originalPrice = Math.trunc(Number(originalPrice) || 0);
 
   return (
-    <div className="rounded-xl md:rounded-2xl xl:rounded-4xl bg-[#F3F2F7] group">
+    <div className="rounded-xl md:rounded-2xl xl:rounded-4xl bg-white border border-gray-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[box-shadow,border-color] duration-300 hover:border-gray-300 hover:shadow-[0_12px_32px_rgba(15,23,42,0.1)] group">
       <Link
         prefetch={false}
         href={`/used-device/${link}`}
@@ -50,7 +58,7 @@ const PreOwnedCard2 = ({
       {/* card content */}
       <div className="p-1.5 lg:p-2.5 text-gray-700 relative">
         <Link prefetch={false} href={`/used-device/${link}`} className="">
-          <h3 className="text-sm lg:text-base  border-b border-gray-300 pb-1 xl:pb-2">
+          <h3 className="text-sm lg:text-base  border-b border-gray-200 pb-1 xl:pb-2">
             <div className="">
               <div className="">
                 {name.length > 22 ? name.substring(0, 22) + "..." : name}
@@ -104,14 +112,16 @@ const PreOwnedCard2 = ({
         </div>
       </div>
 
-      <CartModal
-        isModalOpen={isModalOpen}
-        setIsModalOpen={setIsModalOpen}
-        name={name}
-        currentPrice={currentPrice}
-        image={image}
-        slug={link}
-      ></CartModal>
+      {hasOpenedCart && (
+        <CartModal
+          isModalOpen={isModalOpen}
+          setIsModalOpen={setIsModalOpen}
+          name={name}
+          currentPrice={currentPrice}
+          image={image}
+          slug={link}
+        />
+      )}
     </div>
   );
 };

@@ -1,81 +1,62 @@
-// app/(main)/careers/page.jsx  ← SERVER COMPONENT ONLY
-
-import fetchAPI from "@/utils/fetchAPI";
+import { getCareers } from "@/lib/api";
 import Banner from "@/Components/ReuseableComponent/Banner";
 import Breadcrumbs from "@/Components/ReuseableComponent/Breadcrumbs";
 import CareersClient from "@/Components/Careers/CareersClient";
-
-// ─── Data Fetch ───────────────────────────────────────────────────────────────
-async function getCareers() {
-  try {
-    const result = await fetchAPI("/careers");
-    if (result?.data) return result.data;
-    if (Array.isArray(result)) return result;
-    return [];
-  } catch (err) {
-    console.error("Careers Fetch Error:", err);
-    return [];
-  }
-}
-
-async function getTeamMembers() {
-  try {
-    const result = await fetchAPI("/our-teams");
-    return result?.data ?? result ?? [];
-  } catch {
-    return [];
-  }
-}
+import { rec } from "@/lib/json";
+import { str } from "@/lib/render";
+import { tagsOr } from "@/lib/seo/metadata";
 
 // ─── Dynamic SEO Metadata ─────────────────────────────────────────────────────
 export async function generateMetadata() {
-  const jobs = await getCareers();
-  const seoData = jobs?.seoData;
+    const jobs = await getCareers();
+    const seoData = rec(rec(jobs)?.seoData);
 
-  if (!seoData) return {};
+    if (!seoData)
+        return {};
 
-  return {
-    title: seoData?.title,
-    description: seoData?.description,
-    keywords: seoData?.tags ? seoData.tags.split(",").map((t) => t.trim()) : [],
-    openGraph: {
-      title: seoData?.title,
-      description: seoData?.description,
-      url: seoData?.canonical ? `${seoData.canonical}/careers` : undefined,
-      locale: "en_US",
-      siteName: seoData?.siteName,
-      images: [
-        {
-          url: seoData?.ogImage || "/all-product-banner.webp",
-          width: 1200,
-          height: 630,
-          alt: seoData?.title,
+    const canonicalBase = str(seoData?.canonical) ||
+        (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
+
+    return {
+        title: str(seoData?.title),
+        description: str(seoData?.description),
+        keywords: tagsOr(seoData?.tags, []),
+        openGraph: {
+            title: str(seoData?.title),
+            description: str(seoData?.description),
+            url: `${canonicalBase}/careers`,
+            locale: "en_US",
+            siteName: str(seoData?.siteName),
+            images: [
+                {
+                    url: str(seoData?.ogImage) || "/all-product-banner.webp",
+                    width: 1200,
+                    height: 630,
+                    alt: str(seoData?.title),
+                },
+            ],
+            type: "website",
         },
-      ],
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: seoData?.title,
-      description: seoData?.description,
-      siteName: seoData?.siteName,
-      images: [seoData?.ogImage || "/all-product-banner.webp"],
-    },
-    alternates: {
-      canonical: seoData?.canonical ? `${seoData.canonical}/careers` : undefined,
-    },
-  };
+        // (main also sent twitter.siteName, which Next does not support and drops)
+        twitter: {
+            card: "summary_large_image",
+            title: str(seoData?.title),
+            description: str(seoData?.description),
+            images: [str(seoData?.ogImage) || "/all-product-banner.webp"],
+        },
+        alternates: {
+            canonical: `${canonicalBase}/careers`,
+        },
+    };
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default async function CareersPage() {
-  const [careersData, teams] = await Promise.all([getCareers(), getTeamMembers()]);
+    const careersData = await getCareers();
 
-  return (
-    <div>
-      <Banner image={"/all-product-banner.webp"} title={"careers"} />
+    return (<div>
+      <Banner h1="Careers at TEKZO" image={"/all-product-banner.webp"} title={"careers"}/>
       <Breadcrumbs />
-      <CareersClient jobs={careersData?.jobs} teams={teams} />
-    </div>
-  );
+      <CareersClient jobs={rec(careersData)?.jobs}/>
+    </div>);
 }

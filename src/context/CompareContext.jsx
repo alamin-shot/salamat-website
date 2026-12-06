@@ -1,97 +1,66 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-} from "react";
+import { createContext, useContext, useEffect } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { persistCompareProducts, useCompareStore } from "@/stores/compare.store";
 
-const CompareContext = createContext(null);
+// Compatibility layer over src/stores/compare.store.ts (P3). Public API
+// (CompareProvider, useCompare, useCompareActions, fireCompareAdded) is
+// unchanged.
+
+// Marks "inside CompareProvider" so the hooks keep their old errors outside it.
+const CompareProviderMarker = createContext(false);
 
 export function CompareProvider({ children }) {
-  const [compareProducts, setCompareProducts] = useState([null, null]);
-  const [isHydrated, setIsHydrated] = useState(false);
+    const hydrate = useCompareStore((s) => s.hydrate);
+    const compareProducts = useCompareStore((s) => s.compareProducts);
+    const isHydrated = useCompareStore((s) => s.isHydrated);
 
-  // Load from localStorage on mount
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("compareProducts");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setCompareProducts(Array.isArray(parsed) ? parsed : [null, null]);
-      }
-    } catch (err) {
-      console.error("Failed to load compare products from localStorage:", err);
-    }
-    setIsHydrated(true);
-  }, []);
+    // Load from localStorage on mount
+    useEffect(() => {
+        hydrate();
+    }, [hydrate]);
 
-  // Save to localStorage whenever compareProducts changes
-  useEffect(() => {
-    if (isHydrated) {
-      try {
-        localStorage.setItem(
-          "compareProducts",
-          JSON.stringify(compareProducts),
-        );
-      } catch (err) {
-        console.error("Failed to save compare products to localStorage:", err);
-      }
-    }
-  }, [compareProducts, isHydrated]);
+    // Save to localStorage whenever compareProducts changes (after hydration),
+    // in an effect after commit — the same timing as before.
+    useEffect(() => {
+        if (isHydrated)
+            persistCompareProducts(compareProducts);
+    }, [compareProducts, isHydrated]);
 
-  const addToCompare = useCallback((product) => {
-    setCompareProducts((prev) => {
-      const next = [...prev];
-      // Find first empty slot
-      const emptyIndex = next.findIndex((p) => p === null);
-      if (emptyIndex !== -1) {
-        next[emptyIndex] = product;
-      } else {
-        // Replace the second product if both slots are full
-        next[1] = product;
-      }
-      return next;
-    });
-  }, []);
+    return <CompareProviderMarker.Provider value={true}>{children}</CompareProviderMarker.Provider>;
+}
 
-  const removeFromCompare = useCallback((index) => {
-    setCompareProducts((prev) => {
-      const next = [...prev];
-      next[index] = null;
-      return next;
-    });
-  }, []);
-
-  const clearCompare = useCallback(() => {
-    setCompareProducts([null, null]);
-  }, []);
-
-  return (
-    <CompareContext.Provider
-      value={{
-        compareProducts,
-        addToCompare,
-        removeFromCompare,
-        clearCompare,
-        isHydrated,
-      }}
-    >
-      {children}
-    </CompareContext.Provider>
-  );
+// Actions only (stable references). Product cards subscribe to this, so they
+// don't re-render when the compare list changes or isHydrated flips.
+export function useCompareActions() {
+    const inside = useContext(CompareProviderMarker);
+    const actions = useCompareStore(useShallow((s) => ({
+        addToCompare: s.addToCompare,
+        removeFromCompare: s.removeFromCompare,
+        clearCompare: s.clearCompare,
+    })));
+    if (!inside)
+        throw new Error("useCompareActions must be used inside CompareProvider");
+    return actions;
 }
 
 export function useCompare() {
-  const ctx = useContext(CompareContext);
-  if (!ctx) throw new Error("useCompare must be used inside CompareProvider");
-  return ctx;
+    const inside = useContext(CompareProviderMarker);
+    const value = useCompareStore(useShallow((s) => ({
+        compareProducts: s.compareProducts,
+        isHydrated: s.isHydrated,
+        addToCompare: s.addToCompare,
+        removeFromCompare: s.removeFromCompare,
+        clearCompare: s.clearCompare,
+    })));
+    if (!inside)
+        throw new Error("useCompare must be used inside CompareProvider");
+    return value;
 }
 
-// Helper to fire event from anywhere
+// Helper to fire event from anywhere (KNOWN BUG #5: nothing listens — kept).
 export function fireCompareAdded() {
-  if (typeof window !== "undefined")
-    window.dispatchEvent(new Event("compare:added"));
+    if (typeof window !== "undefined")
+        window.dispatchEvent(new Event("compare:added"));
 }

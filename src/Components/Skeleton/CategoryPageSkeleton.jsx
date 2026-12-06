@@ -1,47 +1,45 @@
 import React from "react";
 
+// Shimmer animation-er jonno ekta inline style block
+const shimmerStyle = `
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .shimmer-container {
+    position: relative;
+    overflow: hidden;
+    background: #f3f4f6; /* gray-100 */
+  }
+  .shimmer-effect {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.4),
+      transparent
+    );
+    animation: shimmer 1.5s infinite;
+  }
+`;
+
+// Reusable Skeleton Component (module level so it is not re-created on every render)
+const Skeleton = ({ className }) => (
+  <div className={`shimmer-container ${className}`}>
+    <style>{shimmerStyle}</style>
+    <div className="shimmer-effect" />
+  </div>
+);
+
 const CategoryPageSkeleton = () => {
-  // Shimmer animation-er jonno ekta inline style block
-  const shimmerStyle = `
-    @keyframes shimmer {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(100%); }
-    }
-    .shimmer-container {
-      position: relative;
-      overflow: hidden;
-      background: #f3f4f6; /* gray-100 */
-    }
-    .shimmer-effect {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255, 255, 255, 0.4),
-        transparent
-      );
-      animation: shimmer 1.5s infinite;
-    }
-  `;
-
-  // Reusable Skeleton Component
-  const Skeleton = ({ className }) => (
-    <div className={`shimmer-container ${className}`}>
-      <style>{shimmerStyle}</style>
-      <div className="shimmer-effect" />
-    </div>
-  );
-
   return (
     <div className="w-full bg-white min-h-screen font-sans">
-      {/* 2. Hero Banner (The big curved image area) */}
-      <div className="px-4 lg:px-8">
-        <Skeleton className="w-full h-48 md:h-64 lg:h-72 rounded-[2rem]" />
-      </div>
+      {/* Hero banner now renders separately above this fallback (see
+          categories/[slug]/page.jsx), so it's not duplicated here. */}
 
       {/* 3. Brand Info Section (Logo, Name, Filters) */}
       <div className=" mt-8">

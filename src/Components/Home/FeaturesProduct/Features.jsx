@@ -1,49 +1,23 @@
-import Title from "../../ReuseableComponent/Title";
-import FeatureProductsCategory, {
-  FeatureProductsCategorySkeleton,
-} from "./FeatureProductsCategory";
-import FeatureProducts from "./FeatureProducts";
-import FeatureProductsCategory2 from "./FeatureProductsCategory2";
-import TitleHeading from "../../ReuseableComponent/TitleHeading";
+import dynamic from "next/dynamic";
+import FeatureProductsCategory, { FeatureProductsCategorySkeleton } from "./FeatureProductsCategory";
 import Section from "../../ReuseableComponent/Section";
-import fetchAPI from "@/utils/fetchAPI";
+import { getFeaturedProducts } from "@/lib/api";
 import { Suspense } from "react";
 
-// fetch feature products
-async function getProductsData() {
-  try {
-    const result = await fetchAPI("/featured-products");
-
-    // Probable paths based on common patterns
-    if (result?.data) return result.data;
-
-    return [];
-  } catch (err) {
-    console.error("Fetch Error:", err);
-    return [];
-  }
-}
+// swiper only ships to routes that actually render a slider
+const FeatureProducts = dynamic(() => import("./FeatureProducts"));
+const FeatureProductsCategory2 = dynamic(() => import("./FeatureProductsCategory2Lazy"));
 
 const Features = async ({ slidersData, brands }) => {
-  const products = await getProductsData();
+    const products = await getFeaturedProducts();
 
-  return (
-    <Section>
-      <TitleHeading>
-        <Title>Peak Life Cycle On Features Product</Title>
-      </TitleHeading>
+    return (<Section>
       <Suspense fallback={<FeatureProductsCategorySkeleton />}>
-        <FeatureProductsCategory
-          slidersData={slidersData}
-        ></FeatureProductsCategory>
+        <FeatureProductsCategory slidersData={slidersData}></FeatureProductsCategory>
       </Suspense>
-      <FeatureProducts
-        products={products}
-        slidersData={slidersData}
-      ></FeatureProducts>
-      <FeatureProductsCategory2 brands={brands}></FeatureProductsCategory2>
-    </Section>
-  );
+      <FeatureProducts products={products} slidersData={slidersData}></FeatureProducts>
+      {/* <FeatureProductsCategory2 brands={brands}></FeatureProductsCategory2> */}
+    </Section>);
 };
 
 export default Features;

@@ -1,157 +1,144 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useCallback, useEffect } from "react";
 import Image from "next/image";
-import { Check, ChevronDown } from "lucide-react";
-import TekzoCarePopup from "./TekzoCarePopup";
+import { Check, X, ShieldOff } from "lucide-react";
+import { fieldsOf, findList, isList, localeOpt, rec } from "@/lib/json";
+import { idKey, nodeOf } from "@/lib/render";
 
-export default function TekzoCareCard({
-  careData,
-  selectedVariant,
-  selectedCare,
-  onCareSelect,
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const cardRef = useRef(null);
-  const activeCare = Boolean(selectedCare?.care_id);
-  const activePlanName =
-    selectedCare?.planName ||
-    "Select the right Tekzo Care protection plan for uninterrupted peace of mind.";
-  const activePlanAmount = selectedCare?.amount
-    ? `BDT ${selectedCare.amount.toLocaleString()}`
-    : "BDT 0.00";
+export default function TekzoCareCard({ careData, selectedVariant, selectedCare: selectedCareRaw, onCareSelect }) {
+    const selectedCare = rec(selectedCareRaw);
+    const getAmountData = useCallback((careRaw) => {
+        const care = rec(careRaw);
+        if (!careRaw) {
+            return { amount: 0, variant_id: null, care_id: null };
+        }
 
-  // Automatically scroll only on mobile when popup opens
-  useEffect(() => {
-    if (isOpen && cardRef.current) {
-      const isMobile = window.innerWidth < 1024; // matches your lg Tailwind breakpoint
-      const isPC = window.innerWidth > 1024; // matches your lg Tailwind breakpoint
-      if (isMobile) {
-        // Wait a split second for layout calculation
-        setTimeout(() => {
-          const elementRect = cardRef.current.getBoundingClientRect();
-          const absoluteElementTop = elementRect.top + window.pageYOffset;
+        const amounts = care?.amounts;
+        if (isList(amounts)) {
+            const amountEntry = amounts.find((a) => fieldsOf(a).variant_id === rec(selectedVariant)?.id);
+            const fallbackEntry = amounts[0];
+            const entry = rec(amountEntry || fallbackEntry);
+            return {
+                amount: entry?.amount ?? 0,
+                variant_id: entry?.variant_id ?? null,
+                care_id: entry?.care_id ?? care?.id ?? null,
+            };
+        }
 
-          window.scrollTo({
-            top: absoluteElementTop - 20, // leaves exactly 20px margin at the top
-            behavior: "smooth",
-          });
-        }, 100);
-      }
-      if (isPC) {
-        // Wait a split second for layout calculation
-        setTimeout(() => {
-          const elementRect = cardRef.current.getBoundingClientRect();
-          const absoluteElementTop = elementRect.top + window.pageYOffset;
+        return {
+            amount: typeof amounts === "number" ? amounts : 0,
+            variant_id: rec(selectedVariant)?.id ?? null,
+            care_id: care?.care_id ?? care?.id ?? null,
+        };
+    }, [selectedVariant]);
 
-          window.scrollTo({
-            top: absoluteElementTop - 100, // leaves exactly 20px margin at the top
-            behavior: "smooth",
-          });
-        }, 100);
-      }
-    }
-  }, [isOpen]);
+    // Sync selected care's amount when selectedVariant changes
+    useEffect(() => {
+        if (!selectedCare?.planId || !careData)
+            return;
 
-  // Close the popup when clicking anywhere outside of the component structure
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (cardRef.current && !cardRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    }
+        const currentPlan = findList(careData, (p) => fieldsOf(p).id === selectedCare.planId);
+        if (currentPlan) {
+            const amountData = getAmountData(currentPlan);
+            if (amountData.amount !== selectedCare.amount || amountData.care_id !== selectedCare.care_id) {
+                onCareSelect?.({
+                    planId: fieldsOf(currentPlan).id,
+                    planName: fieldsOf(currentPlan).name,
+                    amount: amountData.amount,
+                    care_id: amountData.care_id,
+                });
+            }
+        }
+    }, [selectedVariant, careData, getAmountData, onCareSelect, selectedCare]);
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
+    const isCareAvailable = isList(careData) && careData.length > 0;
 
-  return (
-    /* Added ref={cardRef} to trace position and handle click outside */
-    <div
-      ref={cardRef}
-      className={`relative w-full bg-white lg:bg-[#E7E9EB] rounded-xl xl:rounded-2xl p-2 xl:p-3 text-gray-700 ${activeCare ? "border border-orange-400" : isOpen ? "border border-orange-400" : "border border-transparent"}`}
-    >
-      {/* Clickable Card Header Wrapper */}
-      <div
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex gap-2 2xl:gap-4 *:shrink-0 cursor-pointer select-none"
-        role="button"
-        aria-expanded={isOpen}
-      >
-        {/* Left Column: Get Tekzo Care */}
-        <div className="flex-4 flex flex-col justify-between">
-          <h3 className="text-xs 2xl:text-lg font-medium tracking-tight">
-            Get Tekzo Care
-          </h3>
-          <div className="w-full mt-2">
-            <Image
-              src="/product-details/tekzo-care.svg"
-              alt="Tekzo Care 1 Year Protection"
-              width={4000}
-              height={3000}
-              className="w-full"
-              priority
-            />
+    if (!isCareAvailable) {
+        return (<div className="w-full bg-white lg:bg-[#e4ecea] rounded-xl lg:rounded-2xl p-2.5 sm:p-3 lg:p-2.5 2xl:p-3 text-gray-700 transition-all flex flex-col h-auto lg:h-[210px] 2xl:h-[245px]">
+        {/* Header: Section Image on Left & Title on Right */}
+        <div className="flex items-center justify-between gap-2.5 mb-2 lg:mb-1.5 2xl:mb-2.5 shrink-0">
+          <div className="shrink-0 flex items-center">
+            <Image src="/product-details/tekzo-care.webp" alt="TEKZO Care" width={160} height={52} className="h-6 sm:h-7 2xl:h-8 w-auto object-contain drop-shadow-xs"/>
+          </div>
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <span className="text-xs sm:text-sm 2xl:text-base font-bold text-gray-900 tracking-tight whitespace-nowrap">TEKZO Care</span>
           </div>
         </div>
-
-        {/* Right Column: Estimated Delivery & Pricing */}
-        <div className="flex-6 flex flex-col justify-between">
-          {/* Delivery Heading */}
-          <h3 className="text-xs 2xl:text-lg font-medium tracking-tight text-end whitespace-nowrap">
-            Care That Enhance Your Purchase
-          </h3>
-
-          {/* Selection and Price Row */}
-          <div className="flex items-start gap-1 2xl:gap-2 mt-2">
-            {/* Check Circle Icon */}
-            <div
-              className={`shrink-0 mt-1 flex items-center justify-center w-3.5 h-3.5 2xl:w-5 2xl:h-5 p-[1px] rounded-full border ${activeCare ? "bg-[#00A88F] border-[#00A88F] text-white" : "border-[#b5b5b5] text-[#939399]"}`}
-            >
-              <Check className="stroke-[2.5]" />
+        {/* Care Not Available Message */}
+        <div className="flex-1 min-h-0  ">
+          <div className="w-full flex items-center gap-2.5 p-2 sm:p-2.5 lg:p-2 2xl:p-2.5 rounded-lg lg:rounded-xl border border-gray-200/90 bg-white/70">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center shrink-0 border border-amber-200/60">
+              <ShieldOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600"/>
             </div>
-
-            {/* Content & Dropdown & Price */}
-            <div className="flex-1 flex flex-col">
-              <div className="flex items-start justify-between gap-4">
-                <div className="w-full">
-                  <div className="flex gap-1">
-                    <div>
-                      {/* plane name */}
-                      <p className="text-[7px] 2xl:text-[10px] text-[#939399] stroke-[2.5] leading-relaxed max-w-[280px]">
-                        {activePlanName}
-                      </p>
-                      {/* plan cost */}
-
-                      <p className="text-end text-sm 2xl:text-xl font-medium text-[#939399] mr-2 2xl:mr-3">
-                        {activePlanAmount}
-                      </p>
-                    </div>
-                    {/* Chevron Dropdown Trigger (Rotation reflects open state) */}
-                    <div
-                      className="shrink-0 flex items-center justify-center w-5 h-5 2xl:w-6 2xl:h-6 p-[1px] rounded-full bg-primary text-white transition-transform duration-300"
-                      style={{
-                        transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
-                      }}
-                    >
-                      <ChevronDown className="stroke-[2.5]" />
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs sm:text-sm font-semibold text-gray-800 leading-snug">Care Not Available</p>
+              <p className="text-[10px] sm:text-[11px] 2xl:text-xs text-gray-500 leading-tight">TEKZO Care protection is currently not available for this product.</p>
             </div>
           </div>
+        </div>
+      </div>);
+    }
+
+    const hasActiveCare = Boolean(selectedCare?.care_id || selectedCare?.planId);
+
+    const handlePlanToggle = (planRaw) => {
+        const plan = fieldsOf(planRaw);
+        const isCurrentlySelected = selectedCare?.planId === plan.id || selectedCare?.care_id === plan.id;
+
+        if (isCurrentlySelected) {
+            onCareSelect?.(null);
+        }
+        else {
+            const amountData = getAmountData(planRaw);
+            onCareSelect?.({
+                planId: plan.id,
+                planName: plan.name,
+                amount: amountData.amount,
+                care_id: amountData.care_id,
+            });
+        }
+    };
+
+    return (<div className={`w-full bg-white lg:bg-[#e4ecea] rounded-xl lg:rounded-2xl p-2.5 sm:p-3 lg:p-2.5 2xl:p-3 text-gray-700 transition-all flex flex-col h-auto lg:h-[210px] 2xl:h-[245px] ${hasActiveCare ? "shadow-xs" : ""}`}>
+      {/* Header: Section Image on Left & Title / Actions on Right */}
+      <div className="flex items-center justify-between gap-2.5 mb-2 lg:mb-1.5 2xl:mb-2.5 shrink-0">
+        <div className="shrink-0 flex items-center">
+          <Image src="/product-details/tekzo-care.webp" alt="TEKZO Care" width={160} height={52} className="h-6 sm:h-7 2xl:h-8 w-auto object-contain drop-shadow-xs"/>
+        </div>
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <span className="text-xs sm:text-sm 2xl:text-base font-bold text-gray-900 tracking-tight whitespace-nowrap">TEKZO Care</span>
+          {hasActiveCare && (<button type="button" onClick={() => onCareSelect?.(null)} className="text-[10px] sm:text-xs text-gray-500 hover:text-red-500 flex items-center gap-1 font-medium transition-colors cursor-pointer select-none" title="Deselect" aria-label="Deselect">
+              <X className="w-3.5 h-3.5 stroke-[2.5]"/>
+              <span>Remove</span>
+            </button>)}
         </div>
       </div>
+      {/* Plans List - Full natural height on mobile, fixed scrollable area on large screen */}
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {(isList(careData) ? careData : []).map((planRaw) => {
+            // `plan.id` throws for a null plan, as before
+            const plan = fieldsOf(planRaw);
+            const isSelected = selectedCare?.planId === plan.id || selectedCare?.care_id === plan.id;
+            const amountData = getAmountData(planRaw);
+            const amount = amountData.amount;
 
-      <TekzoCarePopup
-        isOpen={isOpen}
-        careData={careData}
-        selectedVariant={selectedVariant}
-        onSelectCare={onCareSelect}
-      ></TekzoCarePopup>
-    </div>
-  );
+            return (<div key={idKey(planRaw)} onClick={() => handlePlanToggle(planRaw)} className={`group flex items-center justify-between p-2 sm:p-2.5 lg:p-1.5 2xl:p-2.5 rounded-lg lg:rounded-xl border transition-all cursor-pointer select-none ${isSelected ? "bg-secondary text-white border-secondary shadow-sm" : "bg-white/80 hover:bg-white text-gray-800 border-gray-200/90 hover:border-secondary/50 shadow-2xs"}`}>
+              {/* Left: Checkmark indicator & Plan name */}
+              <div className="flex items-center gap-2 min-w-0 pr-2">
+                <div className={`w-4 h-4 2xl:w-5 2xl:h-5 rounded-full flex items-center justify-center shrink-0 border transition-all ${isSelected ? "bg-white text-secondary border-white" : "border-gray-400 bg-white group-hover:border-secondary"}`}>
+                  {isSelected ? <Check className="w-2.5 h-2.5 2xl:w-3 2xl:h-3 stroke-[3]"/> : <div className="w-1.5 h-1.5 rounded-full bg-transparent group-hover:bg-secondary/40"/>}
+                </div>
+                <span className={`text-[11px] sm:text-xs 2xl:text-sm font-medium leading-snug break-words ${isSelected ? "text-white line-clamp-none" : "text-gray-800 line-clamp-2"}`}>{nodeOf(plan.name)}</span>
+              </div>
+              {/* Right: Plan price badge */}
+              <div className="shrink-0 flex items-center">
+                <span className={`text-[11px] sm:text-xs 2xl:text-sm font-bold px-2 py-0.5 rounded-md whitespace-nowrap transition-colors ${isSelected ? "bg-white/20 text-white" : "bg-gray-100 text-gray-900 group-hover:bg-secondary/10 group-hover:text-secondary"}`}>
+                  ৳ {localeOpt(amount)}
+                </span>
+              </div>
+            </div>);
+        })}
+      </div>
+    </div>);
 }

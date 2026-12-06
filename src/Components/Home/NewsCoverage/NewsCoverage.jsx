@@ -1,7 +1,7 @@
-import Title from "../../ReuseableComponent/Title";
-import TitleHeading from "../../ReuseableComponent/TitleHeading";
-import Section from "../../ReuseableComponent/Section";
-import News from "@/Components/news/News";
+import Title from "@/Components/LegacyHome/Components/ReuseableComponent/Title";
+import TitleHeading from "@/Components/LegacyHome/Components/ReuseableComponent/TitleHeading";
+import Section from "@/Components/LegacyHome/Components/ReuseableComponent/Section";
+import News from "@/Components/LegacyHome/Components/news/News";
 import fetchAPI from "@/utils/fetchAPI";
 
 // news data for card

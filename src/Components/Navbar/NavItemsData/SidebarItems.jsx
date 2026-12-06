@@ -1,134 +1,73 @@
-import React, { useEffect, useState } from "react";
-import Items from "../ReuseableDesign/Items";
-import Link from "next/link";
+import React from "react";
 import Image from "next/image";
-import axios from "axios";
+import { lowerOpt, mapOpt, rec } from "@/lib/json";
+import { str } from "@/lib/render";
+import Items from "../ReuseableDesign/Items";
 import AllPage from "../NavFunction/AllPage";
 import PreFetchLink from "@/Components/ReuseableComponent/CustomUIComponent/PreFetchLink";
+import { BookOpen, HeartPulse, InfoIcon, MailIcon, Earth } from "lucide-react";
+
+// React key from `item?.id` (no throw for a null item here, as before).
+const keyOf = (item) => {
+    const id = rec(item)?.id;
+    return id === undefined || id === null ? undefined : String(id);
+};
 
 const SidebarItems = ({ title, setIsSidebarOpen, categories, brands }) => {
-  const [category, setCategory] = useState([]);
 
-  useEffect(() => {
-    axios.get("/category/category.json").then((res) => {
-      setCategory(res.data);
-    });
-  }, []);
+    const discoveryOptions = [
+        { name: "discovery", icon: Earth, link: "/discovery" },
+        { name: "About Us", icon: InfoIcon, link: "/about-us" },
+        {
+            name: "Contact Us",
+            icon: MailIcon,
+            link: "/contact-us",
+        },
+        { name: "Blog", icon: BookOpen, link: "/blog" },
+        { name: "Tekzo Care", icon: HeartPulse, link: "/tekzo-care" },
+    ];
 
-  const companyProfile = [
-    {
-      name: "About Us",
-      image: "/logo/about-us-logo.svg",
-      link: "/about-us",
-    },
-    {
-      name: "Contact Us",
-      image: "/logo/contact-logo.svg",
-      link: "/contact-us",
-    },
-  ];
-  const partners = [
-    {
-      name: "B2B",
-      image: "/icons/partners/b2b-base.svg",
-      link: "/partners/b2b-register",
-    },
-    {
-      name: "Dealership",
-      image: "/icons/partners/dealer-base.svg",
-      link: "/partners/become-a-dealer",
-    },
-    {
-      name: "Retailer",
-      image: "/icons/partners/retailer-base.svg",
-      link: "/partners/retailer",
-    },
-    {
-      name: "Franchise",
-      image: "/icons/partners/franchise-base.svg",
-      link: "/partners/franchise",
-    },
-    {
-      name: "Corporate Order",
-      image: "/icons/partners/retailer-base.svg",
-      link: "/partners/corporate",
-    },
-  ];
-
-  return (
-    <div className="contents">
-      <div className="">
-        <div className="grid grid-cols-3 gap-y-6">
-          {/* categories */}
-          {title === "categories" &&
-            categories?.map((item) => (
-              <div key={item?.id} className="flex-center z-1000">
-                <Items
-                  link={`/categories/${item?.slug?.toLowerCase()}`}
-                  image={item?.logo}
-                  name={item?.name}
-                  setIsSidebarOpen={setIsSidebarOpen}
-                ></Items>
-              </div>
-            ))}
-          {title === "categories" && (
-            <div className="col-span-3 ">
-              <AllPage
-                link={"/categories"}
-                title={"All Categories"}
-                setIsSidebarOpen={setIsSidebarOpen}
-              ></AllPage>
-            </div>
-          )}
-
-          {/* company profile */}
-          {title === "company profile" &&
-            companyProfile?.map((item, index) => (
-              <div key={index} className="flex-center">
-                <Items
-                  link={item.link}
-                  image={item?.image}
-                  name={item?.name}
-                  setIsSidebarOpen={setIsSidebarOpen}
-                ></Items>
-              </div>
-            ))}
-        </div>
-      </div>
-      {/* Brands*/}
-      <div className="grid grid-cols-3 gap-y-7 justify-items-center">
-        {title === "brand" &&
-          brands?.map((item) => (
-            <div key={item?.id}>
-              <PreFetchLink
-                href={`/brands/${item?.slug?.toLowerCase()}` || "/"}
-                onClick={() => setIsSidebarOpen(false)}
-                className="inline-block flex-center "
-              >
-                <div className="w-18 h-18  rounded-2xl flex flex-col items-center justify-center gap-1.5 md:gap-3 group">
-                  <Image
-                    src={item?.primary_logo}
-                    alt={item?.name}
-                    width={120}
-                    height={120}
-                    className="group-hover:scale-105 transition-transform duration-200"
-                  />
-                </div>
-              </PreFetchLink>
-            </div>
-          ))}
-        {title === "brand" && (
-          <div className="col-span-3 ">
-            <AllPage
-              link={"/brands"}
-              title={"All Brands"}
-              setIsSidebarOpen={setIsSidebarOpen}
-            ></AllPage>
+    return (<div className="-mb-5">
+      {/* Categories */}
+      {title === "categories" && (<div className="">
+          <div className="grid grid-cols-3 gap-y-6 max-h-[300px] overflow-y-auto custom-scrollbar px-2">
+            {mapOpt(categories, (item) => (<div key={keyOf(item)} className="flex-center z-1000">
+                <Items link={`/categories/${lowerOpt(rec(item)?.slug)}`} image={rec(item)?.logo} name={rec(item)?.name} setIsSidebarOpen={setIsSidebarOpen}></Items>
+              </div>))}
           </div>
-        )}
-      </div>
-    </div>
-  );
+          <div className="mt-2">
+            <AllPage link={"/categories"} title={"All Categories"} setIsSidebarOpen={setIsSidebarOpen}></AllPage>
+          </div>
+        </div>)}
+      {/* Brands*/}
+      {title === "brand" && (<div className="">
+          <div className="grid grid-cols-3 gap-y-7 justify-items-center max-h-[300px] overflow-y-auto custom-scrollbar px-2">
+            {mapOpt(brands, (item) => (<div key={keyOf(item)}>
+                <PreFetchLink prefetch={false} href={`/brands/${lowerOpt(rec(item)?.slug)}` || "/"} onClick={() => setIsSidebarOpen(false)} className="inline-block flex-center ">
+                  <div className="w-18 h-18  rounded-2xl flex flex-col items-center justify-center gap-1.5 md:gap-3 group">
+                    <Image src={str(rec(item)?.primary_logo) ?? ""} alt={str(rec(item)?.name) ?? ""} width={120} height={120} className="group-hover:scale-105 transition-transform duration-200"/>
+                  </div>
+                </PreFetchLink>
+              </div>))}
+          </div>
+          <div className="mt-2">
+            <AllPage link={"/brands"} title={"All Brands"} setIsSidebarOpen={setIsSidebarOpen}></AllPage>
+          </div>
+        </div>)}
+      {/* Discovery Options */}
+      {title === "discovery" && (<div className="grid grid-cols-3 gap-4 px-1">
+          {discoveryOptions.map((item, index) => {
+                const IconComponent = item.icon;
+                return (<PreFetchLink prefetch={false} key={index} href={item.link} onClick={() => setIsSidebarOpen(false)} className="flex flex-col items-center justify-center gap-3 aspect-square  rounded-3xl cursor-pointer transition-colors">
+                <div className="w-16 h-14 flex items-center justify-center text-slate-700 group-hover:text-[#ee8045] transition-colors duration-300">
+                  <IconComponent className="w-11 h-11" strokeWidth={1.5}/>
+                </div>
+                {/* Label */}
+                <p className="text-center capitalize font-light text-sm px-2 leading-tight">{item.name}</p>
+              </PreFetchLink>);
+            })}
+        </div>)}
+    </div>);
 };
 
 export default SidebarItems;

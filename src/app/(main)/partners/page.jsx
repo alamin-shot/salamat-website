@@ -6,15 +6,13 @@ import Breadcrumbs from "@/Components/ReuseableComponent/Breadcrumbs";
 import React from "react";
 
 const Partners = () => {
-  return (
-    <div className="">
-      <Banner image={"/all-product-banner.webp"} title={"partners"}></Banner>
+    return (<div className="">
+      <Banner h1="Partner with TEKZO" image={"/all-product-banner.webp"} title={"partners"}></Banner>
       <main className="container">
         <Breadcrumbs></Breadcrumbs>
         <PartnerCard></PartnerCard>
       </main>
-    </div>
-  );
+    </div>);
 };
 
 export default Partners;

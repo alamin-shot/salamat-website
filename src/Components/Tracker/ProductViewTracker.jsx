@@ -1,31 +1,33 @@
 "use client";
 
 import { useEffect } from "react";
+import { pushDataLayer } from "@/tracking/dataLayer";
+import { fieldsOf, orList, rec } from "@/lib/json";
 
 export default function ProductViewTracker({ product }) {
     useEffect(() => {
-        if (!product) return;
+        if (!product)
+            return;
+        const p = rec(product);
 
-        const variants = product?.variants || [];
+        const variants = orList(p?.variants || []);
 
-        const selectedVariant =
-            variants.find((variant) => variant.stock === true) || variants[0];
+        // `variant.stock` on a null entry threw before; fieldsOf keeps that.
+        const selectedVariant = variants.find((variant) => fieldsOf(variant).stock === true) || variants[0];
 
-        const price = selectedVariant?.regular_price || 0;
+        const price = rec(selectedVariant)?.regular_price || 0;
 
-        window.dataLayer = window.dataLayer || [];
-
-        window.dataLayer.push({
+        pushDataLayer({
             event: "view_item",
             ecommerce: {
                 value: price,
                 currency: "BDT",
                 items: [
                     {
-                        item_id: product.id,
-                        item_name: product.product_name,
-                        item_brand: product.brand?.name,
-                        item_category: product.category?.name,
+                        item_id: p?.id,
+                        item_name: p?.product_name,
+                        item_brand: rec(p?.brand)?.name,
+                        item_category: rec(p?.category)?.name,
                         price: price,
                         quantity: 1,
                     },

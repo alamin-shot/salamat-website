@@ -1,33 +1,15 @@
+import dynamic from "next/dynamic";
 import Title from "../ReuseableComponent/Title";
-import FeatureProductFor404Page from "./FeatureProductFor404Page";
-import fetchAPI from "@/utils/fetchAPI";
+import { getFeaturedProducts } from "@/lib/api";
 
-async function getProductsData() {
-  try {
-    const result = await fetchAPI("/featured-products", {
-      next: { revalidate: 3600 },
-    });
-
-    if (result?.data) {
-      return result.data;
-    }
-
-    return [];
-  } catch (err) {
-    console.error("Fetch Error:", err);
-    return [];
-  }
-}
+// swiper only ships to routes that actually render a slider
+const FeatureProductFor404Page = dynamic(() => import("./FeatureProductFor404Page"));
 
 export default async function FeatureProductAPI() {
-  const products = await getProductsData();
+    const products = await getFeaturedProducts();
 
-  // console.log("Fetched feature products:", products);
-
-  return (
-    <div>
+    return (<div>
       <Title>Trending Products</Title>
-      <FeatureProductFor404Page products={products} />
-    </div>
-  );
+      <FeatureProductFor404Page products={products}/>
+    </div>);
 }

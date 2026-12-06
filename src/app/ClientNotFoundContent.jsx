@@ -1,24 +1,26 @@
 "use client";
 
-import Link from "next/link";
-import Lottie from "lottie-react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 
-export default function ClientNotFoundContent({ notFoundAnimation }) {
-  return (
-    <div className="flex flex-col items-center">
+// lottie-react (and its lottie-web runtime) only ships when this page is
+// actually visited, instead of getting hoisted into the shared/common
+// chunk that loads on every route.
+const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
+
+export default function ClientNotFoundContent() {
+    const [animationData, setAnimationData] = useState(null);
+
+    // The animation JSON (~627KB raw) must be loaded client-side via a
+    // dynamic import, not passed in as a server-component prop — passing it
+    // as a prop forces Next.js to serialize the entire object into the RSC
+    // flight payload of every page that keeps this boundary "warm".
+    useEffect(() => {
+        import("../assets/lottie/not-found.json").then((mod) => setAnimationData(mod.default));
+    }, []);
+
+    return (<div className="flex flex-col items-center">
       {/* Lottie Animation Container */}
-      <div className="w-full max-w-125">
-        <Lottie animationData={notFoundAnimation} loop={true} autoplay={true} />
-      </div>
-      {/* Content & Action */}
-      {/* <div className="flex items-center justify-center mt-6 mb-5 lg:mb-10">
-        <Link
-          href="/"
-          className="text-center py-2 px-10 rounded-xl bg-primary hover:bg-orange-600 text-white font-semibold transition-colors "
-        >
-          Go Back Home
-        </Link>
-      </div> */}
-    </div>
-  );
+      <div className="w-full max-w-125">{animationData ? <Lottie animationData={animationData} loop={true} autoplay={true}/> : null}</div>
+    </div>);
 }

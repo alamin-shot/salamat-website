@@ -1,89 +1,83 @@
 import Banner from "@/Components/ReuseableComponent/Banner";
-import fetchAPI from "@/utils/fetchAPI";
+import { getPolicies, getPolicyBySlug } from "@/lib/api";
+import { formatHtml } from "@/lib/formatHtml";
+import { fieldsOf, mapList, rec } from "@/lib/json";
+import { nodeOf, str } from "@/lib/render";
+import { tagsOr } from "@/lib/seo/metadata";
 
-async function getData(slug) {
-  try {
-    const result = await fetchAPI(`/policies/${slug}`);
-    if (result?.data) return result.data;
-    return null;
-  } catch (err) {
-    console.error("Fetch Error:", err);
-    return null;
-  }
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+    const policies = await getPolicies();
+    return mapList(policies, (policy) => ({ slug: fieldsOf(policy).type }));
 }
 
 export async function generateMetadata({ params }) {
-  const { slug } = await params;
-  const data = await getData(slug);
-  const seo = data?.seoData;
+    const { slug } = await params;
+    const data = await getPolicyBySlug(slug);
+    const seo = rec(rec(data)?.seoData);
 
-  const title = seo?.title ?? "";
-  const description = seo?.description ?? "";
-  const keywords = seo?.tags ? seo.tags.split(",").map((t) => t.trim()) : [];
-  const canonical = seo?.canonical;
-  const ogImage = seo?.ogImage || "/loginPage/contact-about-bg.webp";
-  const siteName = seo?.siteName;
+    const title = str(seo?.title) ?? "";
+    const description = str(seo?.description) ?? "";
+    const keywords = tagsOr(seo?.tags, []);
+    const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
+    const canonical = str(seo?.canonical) || `${baseUrl}/policy/${slug}`;
+    const ogImage = str(seo?.ogImage) || "/loginPage/contact-about-bg.webp";
+    const siteName = str(seo?.siteName);
 
-  return {
-    title,
-    description,
-    keywords,
-    alternates: { canonical },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      siteName,
-      type: "website",
-      locale: "en_US",
-      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [ogImage],
-    },
-    other: {
-      "content-signal": "search=yes,ai-train=no",
-    },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-      },
-    },
-  };
+    return {
+        title,
+        description,
+        keywords,
+        alternates: { canonical },
+        openGraph: {
+            title,
+            description,
+            url: canonical,
+            siteName,
+            type: "website",
+            locale: "en_US",
+            images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
+        },
+        twitter: {
+            card: "summary_large_image",
+            title,
+            description,
+            images: [ogImage],
+        },
+        other: {
+            "content-signal": "search=yes,ai-train=no",
+        },
+        robots: {
+            index: true,
+            follow: true,
+            googleBot: {
+                index: true,
+                follow: true,
+                "max-image-preview": "large",
+                "max-snippet": -1,
+            },
+        },
+    };
 }
 
 const Policy = async ({ params }) => {
-  const { slug } = await params;
-  const privacyText = await getData(slug);
+    const { slug } = await params;
+    const data = await getPolicyBySlug(slug);
 
-  if (!privacyText) {
-    return (
-      <div className="container pt-7 lg:pt-15 text-gray-700">
+    if (!data) {
+        return (<div className="container pt-7 lg:pt-15 text-gray-700">
         <p>Content not found.</p>
-      </div>
-    );
-  }
+      </div>);
+    }
 
-  return (
-    <div>
-      <Banner
-        image={
-          privacyText?.seoData?.banner || "/loginPage/contact-about-bg.webp"
-        }
-        title={privacyText.name ?? slug}
-      />
-      {privacyText.value && (
-        <div className="container pt-7 lg:pt-15">
-          <div
-            className="
+    // `privacyText.x` on a truthy payload (a primitive has no fields, as before)
+    const privacyText = fieldsOf(data);
+
+    return (<div>
+      <Banner h1 image={rec(privacyText.seoData)?.banner || "/loginPage/contact-about-bg.webp"} title={privacyText.name ?? slug}/>
+      {nodeOf(privacyText.value && (<div className="container pt-7 lg:pt-15">
+          <div className="
               prose max-w-none
               overflow-x-auto
               break-words
@@ -100,13 +94,10 @@ const Policy = async ({ params }) => {
               [&_table]:overflow-x-auto
               [&_td]:whitespace-nowrap
               [&_th]:whitespace-nowrap
-              "
-            dangerouslySetInnerHTML={{ __html: privacyText.value }}
-          />
-        </div>
-      )}
-    </div>
-  );
+              rendered-html
+              " dangerouslySetInnerHTML={{ __html: formatHtml(privacyText.value) }}/>
+        </div>))}
+    </div>);
 };
 
 export default Policy;

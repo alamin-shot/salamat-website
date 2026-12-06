@@ -1,116 +1,104 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-} from "react";
-import clientFetchAPI from "@/utils/clientFetchAPI";
+import { createContext, useContext, useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useShallow } from "zustand/react/shallow";
+import { useCounterStore } from "@/stores/counter.store";
 
-const CounterContext = createContext(null);
+// Compatibility layer over src/stores/counter.store.ts (P3). The public API
+// (CounterProvider, useCounter, fire* helpers) is unchanged; state now lives
+// in the Zustand store and this provider only wires the side effects.
 
-export function CounterProvider({
-  children,
-  initialCartCount = 0,
-  initialWishlistCount = 0,
-}) {
-  const [cartCount, setCartCount] = useState(initialCartCount);
-  const [wishlistCount, setWishlistCount] = useState(initialWishlistCount);
+// Marks "inside CounterProvider" so useCounter keeps its old error outside it.
+const CounterProviderMarker = createContext(false);
 
-  const refreshCart = useCallback(async () => {
-    try {
-      const res = await clientFetchAPI("/customer/carts", "GET");
-      const items = res?.data?.cartItems ?? [];
-      setCartCount(items.length);
-    } catch {
-      // silently fail — user may not be logged in
-    }
-  }, []);
+export function CounterProvider({ children }) {
+    // (initialCartCount / initialWishlistCount were never passed anywhere; the
+    // store starts at 0/0, which is what they defaulted to.)
+    const pathname = usePathname();
+    const refreshCart = useCounterStore((s) => s.refreshCart);
+    const refreshWishlist = useCounterStore((s) => s.refreshWishlist);
+    const incrementCart = useCounterStore((s) => s.incrementCart);
+    const decrementCart = useCounterStore((s) => s.decrementCart);
+    const incrementWishlist = useCounterStore((s) => s.incrementWishlist);
+    const decrementWishlist = useCounterStore((s) => s.decrementWishlist);
 
-  const refreshWishlist = useCallback(async () => {
-    try {
-      const res = await clientFetchAPI("/customer/wishlists", "GET");
-      const payload = res?.data ?? res ?? {};
-      const items =
-        payload.wishlists ??
-        payload.wishlistItems ??
-        payload.cartItems ??
-        payload.items ??
-        (Array.isArray(payload) ? payload : []);
-      setWishlistCount(Array.isArray(items) ? items.length : 0);
-    } catch {
-      // silently fail
-    }
-  }, []);
+    // This provider lives in the root layout and never remounts, so a
+    // mount-only fetch leaves stale counts after login/logout (client-side
+    // redirects) or after a failed first request. Re-sync on every route
+    // change and when the tab regains focus.
+    useEffect(() => {
+        refreshCart();
+        refreshWishlist();
+    }, [pathname, refreshCart, refreshWishlist]);
 
-  const incrementCart = useCallback(() => setCartCount((c) => c + 1), []);
-  const incrementWishlist = useCallback(
-    () => setWishlistCount((c) => c + 1),
-    [],
-  );
-  const decrementWishlist = useCallback(
-    () => setWishlistCount((c) => Math.max(0, c - 1)),
-    [],
-  );
+    useEffect(() => {
+        const onFocus = () => {
+            refreshCart();
+            refreshWishlist();
+        };
+        window.addEventListener("focus", onFocus);
+        return () => window.removeEventListener("focus", onFocus);
+    }, [refreshCart, refreshWishlist]);
 
-  // Listen for custom events fired from anywhere in the app
-  useEffect(() => {
-    const onCartAdd = () => incrementCart();
-    const onCartRemove = () => setCartCount((c) => Math.max(0, c - 1));
-    const onWishlistAdd = () => incrementWishlist();
-    const onWishlistRemove = () => decrementWishlist();
+    // Cart / wishlist events fired from anywhere in the app (bug #2 fixed):
+    // apply the optimistic ±1 right away, then re-sync from the source of truth
+    // (server for signed-in users, localStorage for guests) so the badge never
+    // drifts. `storage` covers the guest cart changing in another tab.
+    useEffect(() => {
+        const onCartAdded = () => { incrementCart(); refreshCart(); };
+        const onCartRemoved = () => { decrementCart(); refreshCart(); };
+        const onWishlistAdded = () => { incrementWishlist(); refreshWishlist(); };
+        const onWishlistRemoved = () => { decrementWishlist(); refreshWishlist(); };
+        const onStorage = (e) => { if (e.key === "cart")
+            refreshCart(); };
+        window.addEventListener("cart:added", onCartAdded);
+        window.addEventListener("cart:removed", onCartRemoved);
+        window.addEventListener("wishlist:added", onWishlistAdded);
+        window.addEventListener("wishlist:removed", onWishlistRemoved);
+        window.addEventListener("storage", onStorage);
 
-    window.addEventListener("cart:added", onCartAdd);
-    window.addEventListener("cart:removed", onCartRemove);
-    window.addEventListener("wishlist:added", onWishlistAdd);
-    window.addEventListener("wishlist:removed", onWishlistRemove);
+        return () => {
+            window.removeEventListener("cart:added", onCartAdded);
+            window.removeEventListener("cart:removed", onCartRemoved);
+            window.removeEventListener("wishlist:added", onWishlistAdded);
+            window.removeEventListener("wishlist:removed", onWishlistRemoved);
+            window.removeEventListener("storage", onStorage);
+        };
+    }, [incrementCart, decrementCart, incrementWishlist, decrementWishlist, refreshCart, refreshWishlist]);
 
-    return () => {
-      window.removeEventListener("cart:added", onCartAdd);
-      window.removeEventListener("cart:removed", onCartRemove);
-      window.removeEventListener("wishlist:added", onWishlistAdd);
-      window.removeEventListener("wishlist:removed", onWishlistRemove);
-    };
-  }, [incrementCart, incrementWishlist, decrementWishlist]);
-
-  return (
-    <CounterContext.Provider
-      value={{
-        cartCount,
-        wishlistCount,
-        refreshCart,
-        refreshWishlist,
-        setCartCount,
-        setWishlistCount,
-      }}
-    >
-      {children}
-    </CounterContext.Provider>
-  );
+    return <CounterProviderMarker.Provider value={true}>{children}</CounterProviderMarker.Provider>;
 }
 
 export function useCounter() {
-  const ctx = useContext(CounterContext);
-  if (!ctx) throw new Error("useCounter must be used inside CounterProvider");
-  return ctx;
+    const inside = useContext(CounterProviderMarker);
+    const value = useCounterStore(useShallow((s) => ({
+        cartCount: s.cartCount,
+        wishlistCount: s.wishlistCount,
+        refreshCart: s.refreshCart,
+        refreshWishlist: s.refreshWishlist,
+        setCartCount: s.setCartCount,
+        setWishlistCount: s.setWishlistCount,
+    })));
+    if (!inside)
+        throw new Error("useCounter must be used inside CounterProvider");
+    return value;
 }
 
 // Helper to fire events from anywhere (no import of context needed)
 export function fireCartAdded() {
-  if (typeof window !== "undefined")
-    window.dispatchEvent(new Event("cart:added"));
+    if (typeof window !== "undefined")
+        window.dispatchEvent(new Event("cart:added"));
 }
 export function fireCartRemoved() {
-  if (typeof window !== "undefined")
-    window.dispatchEvent(new Event("cart:removed"));
+    if (typeof window !== "undefined")
+        window.dispatchEvent(new Event("cart:removed"));
 }
 export function fireWishlistAdded() {
-  if (typeof window !== "undefined")
-    window.dispatchEvent(new Event("wishlist:added"));
+    if (typeof window !== "undefined")
+        window.dispatchEvent(new Event("wishlist:added"));
 }
 export function fireWishlistRemoved() {
-  if (typeof window !== "undefined")
-    window.dispatchEvent(new Event("wishlist:removed"));
+    if (typeof window !== "undefined")
+        window.dispatchEvent(new Event("wishlist:removed"));
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import fetchAPI from "@/utils/fetchAPI";
+import { rec } from "@/lib/json";
 
 export async function submitContactForm(prevState, formData) {
     const payload = {
@@ -11,22 +12,24 @@ export async function submitContactForm(prevState, formData) {
     };
 
     try {
-        const data = await fetchAPI("/contacts", {
+        // N19: `Accept` here is not a header (fetch ignores this key); kept as it was.
+        const options = {
             method: "POST",
             Accept: "application/json",
             body: JSON.stringify(payload),
-        });
+        };
+        const data = await fetchAPI("/contacts", options);
 
         return {
             success: true,
-            message: data?.message || "Message sent successfully!",
+            message: rec(data)?.message || "Message sent successfully!",
         };
-    } catch (error) {
-        console.log(error)
+    }
+    catch (error) {
         return {
             success: false,
-            message: error?.message || "Something went wrong. Please try again.",
-            errors: error?.errors || null,
+            message: rec(error)?.message || "Something went wrong. Please try again.",
+            errors: rec(error)?.errors || null,
         };
     }
 }

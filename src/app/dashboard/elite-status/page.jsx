@@ -1,24 +1,23 @@
 import fetchAPI from "@/utils/fetchAPI";
 import { getAuthUser } from "@/fetch-API/getAuthUser";
 import EliteContent from "./EliteContent";
+import { rec } from "@/lib/json";
 
 async function getEliteTiers() {
-  try {
-    const result = await fetchAPI("/elite");
-    return result?.data || [];
-  } catch {
-    return [];
-  }
+    try {
+        const result = await fetchAPI("/elite");
+        return rec(result)?.data || [];
+    }
+    catch {
+        return [];
+    }
 }
 
 export default async function PointsPage() {
-  const [user, tiers] = await Promise.all([getAuthUser(), getEliteTiers()]);
+    const [user, tiers] = await Promise.all([getAuthUser(), getEliteTiers()]);
 
-  return (
-    <div>
+    return (<div className="w-full">
       <title>Elite Status - Tekzo Dashboard</title>
-
-      <EliteContent user={user} tiers={tiers} />
-    </div>
-  );
+      <EliteContent user={user} tiers={tiers}/>
+    </div>);
 }

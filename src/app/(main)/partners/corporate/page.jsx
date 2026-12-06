@@ -7,19 +7,17 @@ import Form from "@/Components/ReuseableComponent/Form/BusinessForm";
 import React, { useState } from "react";
 
 const Corporate = () => {
-  const [formData, setFormData] = useState(null);
-  const title = "Corporate";
+    const [formData, setFormData] = useState(null);
+    const title = "Corporate";
 
-  return (
-    <div>
-      <Banner image={"/all-product-banner.webp"} title={"Become a Corporate"}></Banner>
+    return (<div>
+      <Banner h1="TEKZO Corporate Partnership" image={"/all-product-banner.webp"} title={"Become a Corporate"}></Banner>
       <main className="container">
         <Breadcrumbs></Breadcrumbs>
         <BusinessRegisterFormHeader title={title}></BusinessRegisterFormHeader>
         <Form title={title} setData={setFormData}></Form>
       </main>
-    </div>
-  );
+    </div>);
 };
 
 export default Corporate;

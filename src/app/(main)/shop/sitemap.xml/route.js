@@ -1,18 +1,34 @@
+import { fieldsOf, isList, toDateInput } from "@/lib/json";
+
+const INTERNAL_API_TOKEN = process.env.INTERNAL_API_TOKEN;
+
 export async function GET() {
     try {
-        const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://tekzo.com.bd").replace(/\/$/, "");
+        const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
 
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products`, {
-            next: {revalidate: 3600},
+            headers: {
+                Accept: "application/json",
+                ...(INTERNAL_API_TOKEN && { "X-Internal-Token": INTERNAL_API_TOKEN }),
+            },
+            next: { revalidate: 3600 },
         });
 
-        if (!res.ok) throw new Error("API failed");
+        if (!res.ok)
+            throw new Error("API failed");
 
-        const {data: products = []} = await res.json();
+        // `const {data: products = []} = await res.json()` — the default applies
+        // only to undefined; a non-array then throws at .map (→ empty sitemap).
+        const payload = await res.json();
+        const { data } = fieldsOf(payload);
+        const products = data === undefined ? [] : data;
+        if (!isList(products))
+            throw new TypeError("products.map is not a function");
 
         const formatDate = (date) => {
-            if (!date) return null;
-            const d = new Date(date);
+            if (!date)
+                return null;
+            const d = new Date(toDateInput(date));
             return isNaN(d.getTime()) ? null : d.toISOString(); // Full ISO format is better
         };
 
@@ -44,7 +60,9 @@ export async function GET() {
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
-  ${products.map((item) => {
+  ${products.map((entry) => {
+            // `item.x` throws for a null/undefined entry (→ empty sitemap), as before.
+            const item = fieldsOf(entry);
             const lastmod = formatDate(item.updated_at);
             const fullUrl = escapeXml(`${baseUrl}/product/${item.slug}`);
 
@@ -65,12 +83,10 @@ export async function GET() {
             },
         });
 
-    } catch (error) {
-        return new Response(
-            `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>`,
-            {
-                headers: {"Content-Type": "application/xml"}
-            }
-        );
+    }
+    catch (error) {
+        return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>`, {
+            headers: { "Content-Type": "application/xml" }
+        });
     }
 }

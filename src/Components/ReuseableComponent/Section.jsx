@@ -1,5 +1,5 @@
-const Section = ({ children }) => {
-  return <section className="pt-3 lg:py-3 ">{children}</section>;
+const Section = ({ children, className = "" }) => {
+    return <section className={className}>{children}</section>;
 };
 
 export default Section;

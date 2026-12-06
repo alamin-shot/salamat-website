@@ -1,70 +1,85 @@
 import Banner from "@/Components/ReuseableComponent/Banner";
+import { getFaqs } from "@/lib/api";
+import React from "react";
 import TekzoFAQ from "./TekzoFAQ";
-import fetchAPI from "@/utils/fetchAPI";
 import Breadcrumbs from "@/Components/ReuseableComponent/Breadcrumbs";
+import { SITE_URL, serializeJsonLd } from "@/lib/seo/jsonLd";
+import { isList, rec } from "@/lib/json";
+import { str } from "@/lib/render";
+import { tagsOr } from "@/lib/seo/metadata";
 
-async function getFAQData() {
-  try {
-    const result = await fetchAPI("/faqs");
-    if (result?.data) {
-      return {
-        faqs: (result.data.faqs || []).flat().filter(Boolean),
-        seoData: result.data.seoData || {},
-      };
-    }
-    return { faqs: [], seoData: {} };
-  } catch (err) {
-    console.error("FAQ Fetch Error:", err);
-    return { faqs: [], seoData: {} };
-  }
-}
+// Plain-text answer for FAQPage schema (answers come from the CMS as HTML).
+const stripHtml = (html) => String(html || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
 
+const revalidate = 3600;
 export async function generateMetadata() {
-  const { seoData } = await getFAQData();
-  return {
-    title: seoData?.title || "FAQ | TEKZO",
-    description: seoData?.description || "",
-    keywords: seoData?.tags ? seoData.tags.split(",").map((t) => t.trim()) : [],
-    openGraph: {
-      title: seoData?.title || "FAQ | TEKZO",
-      description: seoData?.description || "",
-      url: `${seoData?.canonicalUrl || ""}/faq`,
-      siteName: seoData?.siteName || "Tekzo",
-      images: [
-        {
-          url: seoData?.ogImage || "/all-product-banner.webp",
-          width: 1200,
-          height: 630,
-          alt: seoData?.title || "FAQ",
+    const seoData = rec((await getFaqs()).seoData);
+    return {
+        title: str(seoData?.title) || "FAQ | TEKZO",
+        description: str(seoData?.description) || "",
+        keywords: tagsOr(seoData?.tags, []),
+        openGraph: {
+            title: str(seoData?.title) || "FAQ | TEKZO",
+            description: str(seoData?.description) || "",
+            url: `${String(seoData?.canonicalUrl || "")}/faq`,
+            siteName: str(seoData?.siteName) || "Tekzo",
+            images: [
+                {
+                    url: str(seoData?.ogImage) || "/all-product-banner.webp",
+                    width: 1200,
+                    height: 630,
+                    alt: str(seoData?.title) || "FAQ",
+                },
+            ],
+            type: "website",
         },
-      ],
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: seoData?.title || "FAQ | TEKZO",
-      description: seoData?.description || "",
-      images: [seoData?.ogImage || "/all-product-banner.webp"],
-    },
-    alternates: {
-      canonical: `${seoData?.canonicalUrl || ""}/faq`,
-    },
-  };
+        twitter: {
+            card: "summary_large_image",
+            title: str(seoData?.title) || "FAQ | TEKZO",
+            description: str(seoData?.description) || "",
+            images: [str(seoData?.ogImage) || "/all-product-banner.webp"],
+        },
+        alternates: {
+            canonical: `${String(seoData?.canonicalUrl || "")}/faq`,
+        },
+    };
 }
 
 export default async function FAQPage() {
-  const { faqs, seoData } = await getFAQData();
+    const { faqs, seoData: seo } = await getFaqs();
+    const seoData = rec(seo);
 
-  return (
-    <div>
-      <Banner
-        image={seoData?.banner || "/loginPage/contact-about-bg.webp"}
-        title={seoData?.title || "FAQ"}
-      />
+    // FAQPage content schema — every question/answer shown on the page (EN + BN).
+    const faqItems = (isList(faqs) ? faqs.flat() : []).filter((f) => rec(f)?.question && rec(f)?.answer);
+    const faqJsonLd = faqItems.length
+        ? {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "@id": `${SITE_URL}/faq#faqpage`,
+            url: `${SITE_URL}/faq`,
+            name: seoData?.title || "FAQ",
+            isPartOf: { "@id": `${SITE_URL}/#website` },
+            publisher: { "@id": `${SITE_URL}/#organization` },
+            mainEntity: faqItems.map((f) => ({
+                "@type": "Question",
+                name: stripHtml(rec(f)?.question),
+                inLanguage: rec(f)?.lang === "bn" ? "bn" : "en",
+                acceptedAnswer: { "@type": "Answer", text: stripHtml(rec(f)?.answer) },
+            })),
+        }
+        : null;
+
+    return (<div>
+      {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}/>}
+      <Banner h1="Frequently Asked Questions" image={seoData?.banner || "/loginPage/contact-about-bg.webp"} title={seoData?.title || "FAQ"}/>
       <div className="container">
         <Breadcrumbs />
-        <TekzoFAQ faqs={faqs} />
+        <TekzoFAQ faqs={faqs}/>
       </div>
-    </div>
-  );
+    </div>);
 }

@@ -1,75 +1,64 @@
 import News from "@/Components/news/News";
 import Banner from "@/Components/ReuseableComponent/Banner";
-import fetchAPI from "@/utils/fetchAPI";
-
-async function getNewsData() {
-  try {
-    const result = await fetchAPI("/news");
-
-    if (result?.data) return result.data;
-
-    return null;
-  } catch (err) {
-    console.error("Fetch Error:", err);
-    return null;
-  }
-}
+import { getNews } from "@/lib/api";
+import { rec } from "@/lib/json";
+import { str } from "@/lib/render";
+import { tagsOr } from "@/lib/seo/metadata";
 
 export async function generateMetadata() {
-  const data = await getNewsData();
-  const seo = data?.seoData;
+    const data = await getNews();
+    const seo = rec(rec(data)?.seoData);
 
-  const title = seo?.title ?? "";
-  const description = seo?.description ?? "";
-  const keywords = seo?.tags ? seo.tags.split(",").map((t) => t.trim()) : [];
-  const canonical = seo?.canonical;
-  const ogImage = seo?.ogImage || "/loginPage/contact-about-bg.webp";
-  const siteName = seo?.siteName;
+    const title = str(seo?.title) ?? "";
+    const description = str(seo?.description) ?? "";
+    const keywords = tagsOr(seo?.tags, []);
+    const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
+    const canonical = str(seo?.canonical) || `${baseUrl}/news`;
+    const ogImage = str(seo?.ogImage) || "/loginPage/contact-about-bg.webp";
+    const siteName = str(seo?.siteName);
 
-  return {
-    title,
-    description,
-    keywords,
-    alternates: { canonical },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      siteName,
-      type: "website",
-      locale: "en_US",
-      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [ogImage],
-    },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-      },
-    },
-  };
+    return {
+        title,
+        description,
+        keywords,
+        alternates: { canonical },
+        openGraph: {
+            title,
+            description,
+            url: canonical,
+            siteName,
+            type: "website",
+            locale: "en_US",
+            images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
+        },
+        twitter: {
+            card: "summary_large_image",
+            title,
+            description,
+            images: [ogImage],
+        },
+        robots: {
+            index: true,
+            follow: true,
+            googleBot: {
+                index: true,
+                follow: true,
+                "max-image-preview": "large",
+                "max-snippet": -1,
+            },
+        },
+    };
 }
 
 const NewsPage = async () => {
-  const data = await getNewsData();
-  const newsData = data?.news ?? [];
-  const seoData = data?.seoData ?? {};
+    const data = await getNews();
+    const newsData = rec(data)?.news ?? [];
+    const seoData = rec(rec(data)?.seoData ?? {});
 
-  return (
-    <div>
-      <Banner image={seoData?.banner || "/all-product-banner.webp"} title={seoData?.title || "Blog"} />
-      <News newsData={newsData} />
-    </div>
-  );
+    return (<div>
+      <Banner h1="TEKZO News" image={seoData?.banner || "/all-product-banner.webp"} title={seoData?.title || "Blog"}/>
+      <News newsData={newsData}/>
+    </div>);
 };
 
 export default NewsPage;

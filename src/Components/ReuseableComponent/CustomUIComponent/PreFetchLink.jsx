@@ -1,31 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
-export default function PreFetchLink({
-  href,
-  children,
-  className,
-  onClick,
-  prefetch,
-  ...props
-}) {
-  const router = useRouter();
-
-  const handleNavigation = (e) => {
-    if (onClick) {
-      onClick(e);
-    }
-
-    if (!e.defaultPrevented) {
-      e.preventDefault();
-      router.push(href);
-    }
-  };
-
-  return (
-    <a href={href} onClick={handleNavigation} className={className} {...props}>
+// Thin wrapper kept so the ~30 call sites across the app don't need to
+// change. The stale-router-cache recovery this used to implement per
+// instance (its own useRouter/usePathname/useEffect trio, multiplied by
+// however many of these render on a page) now lives once, globally, in
+// RouterStaleRecovery — see that file. data-nav-recovery is how it finds
+// these links via event delegation.
+export default function PreFetchLink({ href, children, className, onClick, prefetch, ...props }) {
+    return (<Link href={href} className={className} onClick={onClick} prefetch={prefetch} data-nav-recovery {...props}>
       {children}
-    </a>
-  );
+    </Link>);
 }

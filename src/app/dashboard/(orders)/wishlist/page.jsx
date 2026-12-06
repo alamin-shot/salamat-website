@@ -2,305 +2,264 @@
 
 import { useState, useEffect } from "react";
 import clientFetchAPI from "@/utils/clientFetchAPI";
-import {
-  fireCartAdded,
-  fireWishlistAdded,
-  fireWishlistRemoved,
-} from "@/context/CounterContext";
+import { fireCartAdded, fireWishlistAdded, fireWishlistRemoved, } from "@/context/CounterContext";
+import { FiHeart, FiTrash2, FiShoppingCart } from "react-icons/fi";
+import Link from "next/link";
+import { errMessage, fieldsOf, isList, itemOpt, lengthStrict, mapList, rec } from "@/lib/json";
+import { idKey, nodeOf, str } from "@/lib/render";
 
 // --- Helpers ---
 function formatBDT(amount) {
-  return `৳ ${Number(amount).toLocaleString("en-BD", {
-    minimumFractionDigits: 2,
-  })}`;
+    return `৳ ${Number(amount).toLocaleString("en-BD", {
+        minimumFractionDigits: 2,
+    })}`;
 }
 
 function mapWishlistItem(item) {
-  const mrp = item.maxRetailPrice ?? 0;
-  const discountType = item.discountType ?? "none";
-  const discountAmount = item.discountAmount ?? 0;
+    const it = fieldsOf(item);
+    const mrp = it.maxRetailPrice ?? 0;
+    const discountType = it.discountType ?? "none";
+    const discountAmount = it.discountAmount ?? 0;
 
-  let discountedPrice = mrp;
-  if (discountType === "percent" && discountAmount > 0) {
-    discountedPrice = mrp - (mrp * discountAmount) / 100;
-  } else if (discountType === "fixedgit" && discountAmount > 0) {
-    discountedPrice = mrp - discountAmount;
-  }
+    let discountedPrice = mrp;
+    if (discountType === "percent" && Number(discountAmount) > 0) {
+        discountedPrice = Number(mrp) - (Number(mrp) * Number(discountAmount)) / 100;
+    }
+    else if (discountType === "fixed" && Number(discountAmount) > 0) {
+        discountedPrice = Number(mrp) - Number(discountAmount);
+    }
 
-  const flatDiscount = mrp - discountedPrice;
+    const flatDiscount = Number(mrp) - Number(discountedPrice);
 
-  // Resolve variantId from multiple possible shapes:
-  // - wishlist API may return item.variant_id directly
-  // - or nested item.variant[0].variant_id (cart-style)
-  // - or nested item.variant[0].id
-  const variantId =
-    item.variant_id ??
-    item.variant?.[0]?.variant_id ??
-    item.variant?.[0]?.id ??
-    null;
+    const variantId = it.variant_id ??
+        rec(itemOpt(it.variant, 0))?.variant_id ??
+        rec(itemOpt(it.variant, 0))?.id ??
+        null;
 
-  return {
-    id: item.id,
-    name: item.product?.name || "Unknown Product",
-    category: item.category?.name || "",
-    brand: item.brand?.name || "",
-    image: item.product?.image || "",
-    price: mrp,
-    discountedPrice,
-    flatDiscount,
-    quantity: item.quantity ?? 1,
-    discountType,
-    discountAmount,
-    variants: item.variant || [],
-    variantId,
-  };
+    return {
+        id: it.id,
+        name: rec(it.product)?.name || "Unknown Product",
+        category: rec(it.category)?.name || "",
+        brand: rec(it.brand)?.name || "",
+        image: rec(it.product)?.image || "",
+        price: mrp,
+        discountedPrice,
+        flatDiscount,
+        quantity: it.quantity ?? 1,
+        discountType,
+        discountAmount,
+        variants: it.variant || [],
+        variantId,
+    };
 }
 
 // --- Sub-components ---
 function VariantBadges({ variants }) {
-  if (!variants || variants.length === 0) return null;
-  return (
-    <div className="flex flex-wrap gap-1 mt-1">
-      {variants.map((v) => (
-        <span
-          key={v.id}
-          className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-md"
-        >
-          {v.name}: <span className="font-medium text-gray-700">{v.value}</span>
-        </span>
-      ))}
-    </div>
-  );
+    if (!variants || lengthStrict(variants) === 0)
+        return null;
+    return (<div className="flex flex-wrap gap-1.5 mt-2">
+      {mapList(variants, (v) => (<span key={idKey(v)} className="text-[10px] bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-lg font-medium border border-slate-200/60 dark:border-white/5">
+          {nodeOf(fieldsOf(v).name)}: <span className="font-bold text-slate-900 dark:text-white">{nodeOf(fieldsOf(v).value)}</span>
+        </span>))}
+    </div>);
 }
 
 function WishlistCard({ product, onRemove, onAddToCart }) {
-  const [addingToCart, setAddingToCart] = useState(false);
-  const [cartAdded, setCartAdded] = useState(false);
-  const [cartError, setCartError] = useState(null);
+    const [addingToCart, setAddingToCart] = useState(false);
+    const [cartAdded, setCartAdded] = useState(false);
+    const [cartError, setCartError] = useState(null);
 
-  const handleAddToCart = async () => {
-    if (addingToCart || cartAdded) return;
-    setCartError(null);
-    setAddingToCart(true);
-    try {
-      await onAddToCart(product);
-      setCartAdded(true);
-      setTimeout(() => setCartAdded(false), 2000);
-    } catch (err) {
-      setCartError(err.message || "Failed to add to cart");
-    } finally {
-      setAddingToCart(false);
-    }
-  };
+    const handleAddToCart = async () => {
+        if (addingToCart || cartAdded)
+            return;
+        setCartError(null);
+        setAddingToCart(true);
+        try {
+            await onAddToCart(product);
+            setCartAdded(true);
+            setTimeout(() => setCartAdded(false), 2000);
+        }
+        catch (err) {
+            setCartError(errMessage(err) || "Failed to add to cart");
+        }
+        finally {
+            setAddingToCart(false);
+        }
+    };
 
-  return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow duration-300 h-fit flex flex-col">
-      {/* Card Header */}
-      <div className="flex items-center justify-end px-4 py-3 border-b border-gray-100">
-        <button
-          onClick={() => onRemove(product.id)}
-          className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-all duration-200"
-          title="Remove from wishlist"
-        >
-          ✕
-        </button>
-      </div>
-
-      {/* Product Image */}
-      <div className="bg-gray-50 flex items-center justify-center h-52">
-        <img
-          src={product.image}
-          alt={product.name}
-          className="h-44 object-contain drop-shadow-md"
-        />
-      </div>
-
-      {/* Product Info */}
-      <div className="px-4 py-4 bg-white flex-1">
-        <h3 className="font-bold text-gray-900 text-base line-clamp-2">
-          {product.name}
-        </h3>
-        <p className="text-sm text-gray-400 mt-0.5">
-          {product.category}
-          {product.brand ? ` · ${product.brand}` : ""}
-        </p>
-        <VariantBadges variants={product.variants} />
-      </div>
-
-      {/* Price */}
-      <div className="px-4 pb-4 bg-gray-50 pt-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="bg-primary text-white text-sm font-bold px-3 py-1 rounded-lg">
-            {formatBDT(product.discountedPrice)}
+    return (<div className="group bg-white dark:bg-[#0f182c] rounded-3xl border border-slate-200/80 dark:border-white/10 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-emerald-500/5 hover:border-emerald-500/30 transition-all duration-300 flex flex-col justify-between">
+      <div>
+        {/* Card Header */}
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01]">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-white/10 px-2.5 py-0.5 rounded-full">
+            {nodeOf(product.brand || product.category || "Wishlist")}
           </span>
-          {product.flatDiscount > 0 && (
-            <>
-              <span className="text-xs text-gray-400 line-through">
-                {formatBDT(product.price)}
-              </span>
-              <span className="text-xs text-green-600 font-semibold">
-                -{" "}
-                {product.discountType === "percent"
-                  ? `${product.discountAmount}%`
-                  : formatBDT(product.flatDiscount)}{" "}
-                off
-              </span>
-            </>
-          )}
+          <button onClick={() => onRemove(product.id)} className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer" title="Remove from wishlist">
+            <FiTrash2 size={15}/>
+          </button>
+        </div>
+        {/* Product Image */}
+        <div className="relative bg-gradient-to-b from-slate-50/70 to-transparent dark:from-white/[0.02] dark:to-transparent flex items-center justify-center h-52 p-6 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={str(product.image)} alt={str(product.name)} className="h-40 max-w-full object-contain drop-shadow-md group-hover:scale-105 transition-transform duration-500"/>
+        </div>
+        {/* Product Info */}
+        <div className="p-5">
+          <h3 className="font-bold text-slate-900 dark:text-white text-sm line-clamp-2 leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+            {nodeOf(product.name)}
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            {nodeOf(product.category)}
+          </p>
+          <VariantBadges variants={product.variants}/>
         </div>
       </div>
-
-      {/* Add to Cart Button */}
-      <div className="px-4 pb-5 bg-gray-50 space-y-2">
-        {cartError && (
-          <p className="text-xs text-red-500 text-center">{cartError}</p>
-        )}
-        <button
-          onClick={handleAddToCart}
-          disabled={addingToCart || cartAdded}
-          className="relative p-[1.5px] rounded-xl overflow-hidden transition-all active:translate-y-0.5 w-full disabled:opacity-70"
-          style={{ background: "linear-gradient(135deg, #f97316, #fb923c)" }}
-        >
-          <div className="bg-white rounded-[11px] w-full h-full py-3 flex justify-center items-center">
-            <span className="font-bold text-sm text-orange-500">
-              {addingToCart
-                ? "Adding..."
-                : cartAdded
-                  ? "Added!"
-                  : "Add to Cart"}
-            </span>
-          </div>
+      {/* Price & Action */}
+      <div className="p-5 pt-0 space-y-3.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-sm font-extrabold px-3 py-1 rounded-xl">
+            {formatBDT(product.discountedPrice)}
+          </span>
+          {product.flatDiscount > 0 && (<>
+              <span className="text-xs text-slate-400 dark:text-slate-500 line-through">
+                {formatBDT(product.price)}
+              </span>
+              <span className="text-[11px] bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded-lg font-bold">
+                -{product.discountType === "percent" ? `${product.discountAmount}%` : formatBDT(product.flatDiscount)}
+              </span>
+            </>)}
+        </div>
+        {nodeOf(cartError && (<p className="text-xs text-rose-500 text-center font-medium bg-rose-50 dark:bg-rose-500/10 py-1.5 px-3 rounded-lg border border-rose-200 dark:border-rose-500/20">
+            {nodeOf(cartError)}
+          </p>))}
+        <button onClick={handleAddToCart} disabled={addingToCart || cartAdded} className="dash-btn dash-btn-primary w-full inline-flex items-center justify-center gap-2 text-xs py-3.5">
+          <FiShoppingCart size={15}/>
+          <span>
+            {addingToCart
+            ? "Adding to Bag..."
+            : cartAdded
+                ? "Added to Bag! ✓"
+                : "Add to Bag"}
+          </span>
         </button>
       </div>
-    </div>
-  );
+    </div>);
 }
 
 function SkeletonCard() {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden animate-pulse">
-      <div className="h-10 bg-gray-100" />
-      <div className="h-52 bg-gray-100" />
-      <div className="px-4 py-4 space-y-2">
-        <div className="h-4 bg-gray-200 rounded w-3/4" />
-        <div className="h-3 bg-gray-100 rounded w-1/2" />
+    return (<div className="bg-white dark:bg-[#0f182c] rounded-3xl border border-slate-200/80 dark:border-white/10 overflow-hidden animate-pulse">
+      <div className="h-12 bg-slate-100 dark:bg-white/5"/>
+      <div className="h-52 bg-slate-50 dark:bg-white/[0.02]"/>
+      <div className="p-5 space-y-2">
+        <div className="h-4 bg-slate-200 dark:bg-white/10 rounded-lg w-3/4"/>
+        <div className="h-3 bg-slate-100 dark:bg-white/5 rounded-lg w-1/2"/>
       </div>
-      <div className="px-4 pb-5 bg-gray-50 pt-3 space-y-3">
-        <div className="h-8 bg-gray-200 rounded-lg w-2/3" />
-        <div className="h-10 bg-gray-200 rounded-xl w-full" />
+      <div className="p-5 pt-0 space-y-3">
+        <div className="h-8 bg-slate-200 dark:bg-white/10 rounded-xl w-1/3"/>
+        <div className="h-12 bg-slate-200 dark:bg-white/10 rounded-xl w-full"/>
       </div>
-    </div>
-  );
+    </div>);
 }
 
 // --- Main Page ---
 export default function MyWishlistPage() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [rawDebug, setRawDebug] = useState(null);
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
-  const fetchWishlist = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await clientFetchAPI("/customer/wishlists", "GET");
+    // `loading` starts true and `error` null, so the load needs no reset; state
+    // is only set in the promise callbacks.
+    useEffect(() => {
+        clientFetchAPI("/customer/wishlists", "GET")
+            .then((res) => {
+            const payload = rec(res)?.data ?? res ?? {};
+            const pl = rec(payload);
+            const rawItems = pl?.wishlists ??
+                pl?.wishlistItems ??
+                pl?.cartItems ??
+                pl?.items ??
+                pl?.data ??
+                (isList(payload) ? payload : []);
 
-      // Show raw response on screen so we can see the exact shape
-      setRawDebug(res);
+            setProducts(mapList(rawItems, mapWishlistItem));
+        })
+            .catch((err) => {
+            setError(errMessage(err) || "Failed to load wishlist");
+        })
+            .finally(() => {
+            setLoading(false);
+        });
+    }, []);
 
-      const payload = res?.data ?? res ?? {};
-      const rawItems =
-        payload.wishlists ??
-        payload.wishlistItems ??
-        payload.cartItems ??
-        payload.items ??
-        payload.data ??
-        (Array.isArray(payload) ? payload : []);
+    const handleRemove = async (id) => {
+        const snapshot = [...products];
+        setProducts((prev) => prev.filter((p) => p.id !== id));
+        fireWishlistRemoved();
+        try {
+            await clientFetchAPI(`/customer/wishlists/${String(id)}`, "DELETE");
+        }
+        catch (err) {
+            setProducts(snapshot);
+            fireWishlistAdded();
+            setError("Failed to remove item. Please try again.");
+            console.error("[Wishlist] remove error:", err);
+        }
+    };
 
-      setProducts(rawItems.map(mapWishlistItem));
-    } catch (err) {
-      setError(err.message || "Failed to load wishlist");
-    } finally {
-      setLoading(false);
-    }
-  };
+    const handleAddToCart = async (product) => {
+        if (!product.variantId) {
+            throw new Error("Variant not found for this item");
+        }
+        await clientFetchAPI("/customer/carts", "POST", {
+            variant_id: product.variantId,
+            quantity: product.quantity,
+        });
+        fireCartAdded();
+    };
 
-  useEffect(() => {
-    fetchWishlist();
-  }, []);
-
-  const handleRemove = async (id) => {
-    const snapshot = [...products];
-    setProducts((prev) => prev.filter((p) => p.id !== id));
-    fireWishlistRemoved(); // fire immediately with optimistic update
-    try {
-      await clientFetchAPI(`/customer/wishlists/${id}`, "DELETE");
-    } catch (err) {
-      setProducts(snapshot);
-      fireWishlistAdded(); // rollback the count
-      setError("Failed to remove item. Please try again.");
-      console.error("[Wishlist] remove error:", err);
-    }
-  };
-
-  const handleAddToCart = async (product) => {
-    if (!product.variantId) {
-      throw new Error("Variant not found for this item");
-    }
-    await clientFetchAPI("/customer/carts", "POST", {
-      variant_id: product.variantId,
-      quantity: product.quantity,
-    });
-    fireCartAdded();
-  };
-
-  return (
-    <div className="lg:min-h-screen dp bg-gray-50">
+    return (<div className="w-full space-y-6">
       <title>My Wishlist - Tekzo Dashboard</title>
-      <div className="">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8 tracking-tight">
-          My Wishlist
-          {!loading && (
-            <span className="ml-3 text-base font-medium text-gray-400">
-              ({products.length} item{products.length !== 1 ? "s" : ""})
-            </span>
-          )}
-        </h1>
-
-        {/* Error State */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl px-6 py-4 text-red-600 text-sm font-medium mb-6">
-            ⚠️ {error}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl lg:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+              My Wishlist
+            </h1>
+            {!loading && (<span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                {products.length} {products.length === 1 ? "item" : "items"}
+              </span>)}
           </div>
-        )}
-
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <SkeletonCard />
-            <SkeletonCard />
-            <SkeletonCard />
-          </div>
-        ) : products.length === 0 ? (
-          <div className="bg-white rounded-2xl p-10 text-center text-gray-400 border border-gray-100">
-            <p className="text-lg font-semibold">Your wishlist is empty</p>
-            <p className="text-sm mt-2">
-              Browse products and click the heart icon to save them here.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {products.map((product) => (
-              <WishlistCard
-                key={product.id}
-                product={product}
-                onRemove={handleRemove}
-                onAddToCart={handleAddToCart}
-              />
-            ))}
-          </div>
-        )}
+          <p className="text-xs lg:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Saved gadgets and accessories you are keeping an eye on
+          </p>
+        </div>
+        <Link href="/" className="self-start sm:self-auto text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors">
+          + Continue Browsing
+        </Link>
       </div>
-    </div>
-  );
+      {/* Error State */}
+      {nodeOf(error && (<div className="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-2xl px-6 py-4 text-rose-600 dark:text-rose-400 text-sm font-medium">
+          {nodeOf(error)}
+        </div>))}
+      {loading ? (<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>) : products.length === 0 ? (<div className="bg-white dark:bg-[#0f182c] rounded-3xl border border-slate-200/80 dark:border-white/10 p-12 sm:p-16 text-center shadow-sm">
+          <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 mx-auto mb-4 shadow-sm">
+            <FiHeart size={28}/>
+          </div>
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+            Your Wishlist is Empty
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-sm mx-auto mb-6">
+            Explore our featured gadgets and save the ones you love for fast tracking and checkout.
+          </p>
+          <Link href="/" className="dash-btn dash-btn-primary inline-flex items-center gap-2 text-xs px-7 py-3.5">
+            Explore Catalog
+          </Link>
+        </div>) : (<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {products.map((product) => (<WishlistCard key={idKey(product)} product={product} onRemove={handleRemove} onAddToCart={handleAddToCart}/>))}
+        </div>)}
+    </div>);
 }

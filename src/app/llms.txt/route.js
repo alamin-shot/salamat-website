@@ -1,12 +1,9 @@
 export async function GET() {
-    const baseUrl = (process.env.NEXT_PUBLIC_URL || 'https://tekzo.com.bd').replace(/\/$/, '');
+    const baseUrl = (process.env.NEXT_PUBLIC_URL || 'https://www.tekzo.com.bd').replace(/\/$/, '');
 
     const content = `# Tekzo
-
 > Tekzo is a Bangladesh-based e-commerce platform offering new and used electronics, gadgets, and tech accessories.
-
 ## Pages
-
 - [Home](${baseUrl}/): Browse featured products, flash sales, and top categories.
 - [Shop](${baseUrl}/shop): Full product catalog with filters for category, brand, and price.
 - [Brands](${baseUrl}/brands): Browse products by brand.
@@ -20,9 +17,7 @@ export async function GET() {
 - [Outlets](${baseUrl}/outlets): Physical store locations.
 - [Privacy Policy](${baseUrl}/policy/privacy-policy): Data and privacy information.
 - [Terms & Conditions](${baseUrl}/policy/terms-condition): Terms of service.
-
 ## Sitemaps
-
 - [Sitemap Index](${baseUrl}/sitemap.xml)
 - [Static Pages Sitemap](${baseUrl}/static-pages-sitemap.xml)
 - [Shop Sitemap](${baseUrl}/shop/sitemap.xml)

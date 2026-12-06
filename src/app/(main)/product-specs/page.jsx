@@ -2,11 +2,9 @@ import ProductSpecs from "@/Components/ReuseableComponent/ProductDetails/Product
 import React from "react";
 
 const ProductDetails = () => {
-  return (
-    <div>
+    return (<div>
       <ProductSpecs></ProductSpecs>
-    </div>
-  );
+    </div>);
 };
 
 export default ProductDetails;

@@ -1,300 +1,446 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { HiOutlineHome, HiX } from "react-icons/hi";
-import { FaBars } from "react-icons/fa";
-import { MdHome, MdLogout } from "react-icons/md";
-import fetchAPI from "@/utils/fetchAPI";
-import { logoutAction } from "@/app/actions/auth";
+import { usePathname, useRouter } from "next/navigation";
+import { useDashboardTheme } from "@/context/DashboardThemeContext";
+import { LayoutDashboard, User, MapPin, Crown, Tag, ShoppingBag, Package, Heart, Clock, CheckCircle2, RotateCcw, Truck, XCircle, CirclePause, BadgeCheck, Undo2, PackageCheck, Star, History, Smartphone, Send, PanelLeftClose, PanelLeftOpen, ChevronRight, LogOut, } from "lucide-react";
 import { ImSpinner2 } from "react-icons/im";
+import { rec } from "@/lib/json";
+import { initialsOf, nodeOf, str } from "@/lib/render";
+import DashboardLogo from "./DashboardLogo";
 
-const Sidebar = ({ mobileView = false, user }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [profileUser, setProfileUser] = useState(user);
-  const pathname = usePathname();
-
-  useEffect(() => {
-    setProfileUser(user);
-  }, [user]);
-
-  useEffect(() => {
-    const handleProfileUpdate = (event) => {
-      if (event?.detail) {
-        setProfileUser((prev) => ({ ...prev, ...event.detail }));
-      }
-    };
-
-    window.addEventListener("userProfileUpdated", handleProfileUpdate);
-    return () => {
-      window.removeEventListener("userProfileUpdated", handleProfileUpdate);
-    };
-  }, []);
-
-  const menuGroups = [
+// ============================================================================
+// DASHBOARD MENU GROUPS
+// Preserving all existing items, routes, icons, gradients, and shadows
+// ============================================================================
+export const DASHBOARD_MENU_GROUPS = [
     {
-      title: "Account",
-      icon: "/icons/account.svg",
-      items: [
-        {
-          name: "Manage My Account",
-          icon: "/icons/manage-my-account.svg",
-          href: "/dashboard/manage-account",
-        },
-        {
-          name: "My Profile",
-          icon: "/icons/my-profile.svg",
-          href: "/dashboard/profile",
-        },
-        {
-          name: "Address Account Book",
-          icon: "/icons/address-book.svg",
-          href: "/dashboard/address-book",
-        },
-        {
-          name: "Elite Status",
-          icon: "/icons/purchase-point.svg",
-          href: "/dashboard/elite-status",
-        },
-        {
-          name: "Coupons",
-          icon: "/icons/coupon.svg",
-          href: "/dashboard/coupons",
-        },
-      ],
+        title: "Account",
+        items: [
+            {
+                id: "manage-account",
+                name: "Manage My Account",
+                href: "/dashboard/manage-account",
+                icon: LayoutDashboard,
+                gradient: "from-[#007AFF] to-[#0A84FF]",
+            },
+            {
+                id: "profile",
+                name: "My Profile",
+                href: "/dashboard/profile",
+                icon: User,
+                gradient: "from-[#32ADE6] to-[#007AFF]",
+            },
+            {
+                id: "address-book",
+                name: "Address Account Book",
+                href: "/dashboard/address-book",
+                icon: MapPin,
+                gradient: "from-[#009688] to-[#34C759]",
+            },
+            {
+                id: "elite-status",
+                name: "Elite Status",
+                href: "/dashboard/elite-status",
+                icon: Crown,
+                gradient: "from-[#F59E0B] to-[#D97706]",
+            },
+            {
+                id: "coupons",
+                name: "Coupons",
+                href: "/dashboard/coupons",
+                icon: Tag,
+                gradient: "from-[#FF2D55] to-[#FF375F]",
+            },
+        ],
     },
     {
-      title: "Orders",
-      icon: "/icons/order.svg",
-      items: [
-        // Added icons here so item.icon works
-        {
-          name: "My Bag",
-          icon: "/icons/my-bag.svg",
-          href: "/dashboard/my-bag",
-        },
-        {
-          name: "All Orders",
-          icon: "/icons/all-orders.svg",
-          href: "/dashboard/all-orders",
-        },
-        {
-          name: "My Wishlist",
-          icon: "/icons/my-wishlist.svg",
-          href: "/dashboard/wishlist",
-        },
-        {
-          name: "Pending",
-          icon: "/icons/pending.svg",
-          href: "/dashboard/pending-order",
-        },
-        {
-          name: "Confirmed",
-          icon: "/icons/confirmed.svg",
-          href: "/dashboard/confirmed-order",
-        },
-        {
-          name: "Processing",
-          icon: "/icons/processing.svg",
-          href: "/dashboard/processing-order",
-        },
-        {
-          name: "Ready to Ship",
-          icon: "/icons/ready-to-ship.svg",
-          href: "/dashboard/ready-to-ship",
-        },
-        {
-          name: "Delivered",
-          icon: "/icons/delivered.svg",
-          href: "/dashboard/delivered",
-        },
-        {
-          name: "Cancelled",
-          icon: "/icons/cancelled.svg",
-          href: "/dashboard/cancelled",
-        },
-        {
-          name: "Return",
-          icon: "/icons/returns.svg",
-          href: "/dashboard/return",
-        },
-      ],
+        title: "Orders",
+        items: [
+            {
+                id: "my-bag",
+                name: "My Bag",
+                href: "/dashboard/my-bag",
+                icon: ShoppingBag,
+                gradient: "from-[#FF9500] to-[#FF5E3A]",
+            },
+            {
+                id: "wishlist",
+                name: "My Wishlist",
+                href: "/dashboard/wishlist",
+                icon: Heart,
+                gradient: "from-[#FF2D55] to-[#E11D48]",
+            },
+            {
+                id: "all-orders",
+                name: "All Orders",
+                href: "/dashboard/all-orders",
+                icon: Package,
+                gradient: "from-[#007AFF] to-[#5856D6]",
+            },
+            {
+                id: "pending-order",
+                name: "Pending Orders",
+                href: "/dashboard/pending-order",
+                icon: Clock,
+                gradient: "from-[#F59E0B] to-[#EA580C]",
+            },
+            {
+                id: "hold-order",
+                name: "Hold Order",
+                href: "/dashboard/hold-order",
+                icon: CirclePause,
+                gradient: "from-[#64748B] to-[#334155]",
+            },
+            {
+                id: "confirmed-order",
+                name: "Confirm Orders",
+                href: "/dashboard/confirmed-order",
+                icon: CheckCircle2,
+                gradient: "from-[#14B8A6] to-[#0F766E]",
+            },
+            {
+                id: "approved-order",
+                name: "Approve Orders",
+                href: "/dashboard/approved-order",
+                icon: BadgeCheck,
+                gradient: "from-[#10B981] to-[#059669]",
+            },
+            {
+                id: "processing-order",
+                name: "Processing Orders",
+                href: "/dashboard/processing-order",
+                icon: RotateCcw,
+                gradient: "from-[#3B82F6] to-[#2563EB]",
+            },
+            {
+                id: "ready-to-ship",
+                name: "Onway Orders",
+                href: "/dashboard/ready-to-ship",
+                icon: Truck,
+                gradient: "from-[#8B5CF6] to-[#6D28D9]",
+            },
+            {
+                id: "return",
+                name: "Return Orders",
+                href: "/dashboard/return",
+                icon: Undo2,
+                gradient: "from-[#6B7280] to-[#4B5563]",
+            },
+            {
+                id: "delivered",
+                name: "Complete Orders",
+                href: "/dashboard/delivered",
+                icon: PackageCheck,
+                gradient: "from-[#059669] to-[#047857]",
+            },
+            {
+                id: "cancelled",
+                name: "Rejected Orders",
+                href: "/dashboard/cancelled",
+                icon: XCircle,
+                gradient: "from-[#EF4444] to-[#DC2626]",
+            },
+        ],
     },
     {
-      title: "Reviews",
-      icon: "/icons/review/reviews.svg",
-      items: [
-        {
-          name: "To Reviews",
-          icon: "/icons/review/to-review.svg",
-          href: "/dashboard/to-reviews",
-        },
-        {
-          name: "History",
-          icon: "/icons/review/history.svg",
-          href: "/dashboard/review-history",
-        },
-      ],
+        title: "Reviews",
+        items: [
+            {
+                id: "to-reviews",
+                name: "To Reviews",
+                href: "/dashboard/to-reviews",
+                icon: Star,
+                gradient: "from-[#F59E0B] to-[#D97706]",
+            },
+            {
+                id: "review-history",
+                name: "History",
+                href: "/dashboard/review-history",
+                icon: History,
+                gradient: "from-[#6366F1] to-[#4F46E5]",
+            },
+        ],
     },
-  ];
+    {
+        title: "Selling",
+        items: [
+            {
+                id: "sell-your-device",
+                name: "Sell Your Device",
+                href: "/dashboard/sell-your-device",
+                icon: Smartphone,
+                gradient: "from-[#10B981] to-[#0D9488]",
+            },
+            {
+                id: "my-sell-requests",
+                name: "My Sell Requests",
+                href: "/dashboard/my-sell-requests",
+                icon: Send,
+                gradient: "from-[#0284C7] to-[#0369A1]",
+            },
+        ],
+    },
+];
 
-  const handleLinkClick = () => {
-    setIsOpen(false);
-  };
-  const [loading, setLoading] = useState(false);
-  const handelLogout = async () => {
-    if (loading) return;
-    setLoading(true);
-    try {
-      await fetchAPI("customer/logout", {
-        method: "POST",
-      });
-    } catch (error) {
-      console.error("Logout failed:", error);
-    } finally {
-      await logoutAction();
+export default function Sidebar({ user, onClose, logoSrc }) {
+    const pathname = usePathname();
+    const router = useRouter();
+    const [profileUser, setProfileUser] = useState(user);
+    const pu = rec(profileUser);
+    const [loggingOut, setLoggingOut] = useState(false);
+
+    // WhatsApp-style hover popup state for collapsed mode
+    const [hoveredTooltip, setHoveredTooltip] = useState(null);
+
+    const { isLight, isSidebarCollapsed, toggleSidebar } = useDashboardTheme();
+
+    // Follow a new `user` prop (adjusting state during render, not in an effect);
+    // local profile updates still win until the prop itself changes.
+    const [syncedUser, setSyncedUser] = useState(user);
+    if (user !== syncedUser) {
+        setSyncedUser(user);
+        setProfileUser(user);
     }
-  };
 
-  return (
-    <div className="">
-      <div className="w-full lg:hidden flex items-center justify-between p-4 bg-white shadow-sm sticky top-0 z-50 ">
-        <button
-          onClick={() => setIsOpen(true)}
-          className="p-2 text-2xl text-gray-700"
-        >
-          <FaBars />
-        </button>
-        <span className="font-semibold text-xl text-gray-800">Dashboard</span>
+    useEffect(() => {
+        // `{ ...prev, ...event.detail }` — Object.assign({}, x) copies what spread copies.
+        const handleProfileUpdate = (event) => {
+            const detail = event instanceof CustomEvent ? event.detail : rec(event)?.detail;
+            if (detail) {
+                setProfileUser((prev) => ({ ...Object.assign({}, prev), ...Object.assign({}, detail) }));
+            }
+        };
+        window.addEventListener("userProfileUpdated", handleProfileUpdate);
+        return () => {
+            window.removeEventListener("userProfileUpdated", handleProfileUpdate);
+        };
+    }, []);
+
+    // Clear tooltip if sidebar expands
+    if (!isSidebarCollapsed && hoveredTooltip !== null) {
+        setHoveredTooltip(null);
+    }
+
+    const cleanPath = pathname?.split("?")[0]?.replace(/\/$/, "") || "/dashboard";
+
+    const handleLogout = async () => {
+        if (loggingOut)
+            return;
+        setLoggingOut(true);
+        try {
+            await fetch("/api/logout", { method: "POST" });
+        }
+        catch (error) {
+            console.error("Logout failed:", error);
+        }
+        finally {
+            if (onClose)
+                onClose();
+            router.push("/login");
+        }
+    };
+
+    // WhatsApp-style popup triggers for collapsed sidebar
+    const handleTooltipEnter = (name, e) => {
+        if (!isSidebarCollapsed)
+            return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        setHoveredTooltip({
+            name,
+            top: rect.top + rect.height / 2,
+            left: rect.right + 10,
+        });
+    };
+
+    const handleTooltipLeave = () => {
+        setHoveredTooltip(null);
+    };
+
+    return (<div className={`w-full h-full flex flex-col text-left select-none overflow-hidden transition-colors duration-200 font-[-apple-system,BlinkMacSystemFont,"SF_Pro_Text","SF_Pro_Display",sans-serif] ${isLight ? "bg-[#F5F5F7] text-slate-900" : "bg-[#070b14] text-white"}`}>
+      {/* ===================================================================== */}
+      {/* 1. TOP HEADER (Exact 60px height matching topbar)                     */}
+      {/* ===================================================================== */}
+      <div className={`h-[60px] shrink-0 flex items-center border-b transition-colors ${isLight ? "border-slate-200/80 bg-[#F5F5F7]" : "border-white/10 bg-[#0c1424]"} ${isSidebarCollapsed ? "justify-center px-2" : "justify-between px-3.5"}`}>
+        {isSidebarCollapsed ? (<button type="button" onClick={toggleSidebar} onMouseEnter={(e) => handleTooltipEnter("Expand sidebar", e)} onMouseLeave={handleTooltipLeave} className={`w-8 h-8 rounded-[10px] flex items-center justify-center transition-all cursor-pointer ${isLight ? "bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80 shadow-2xs" : "bg-white/[0.06] hover:bg-white/[0.1] text-slate-300 border border-white/10"}`} aria-label="Expand sidebar">
+            <PanelLeftOpen className="w-4 h-4"/>
+          </button>) : (<>
+            <div className="flex items-center min-w-0">
+              <DashboardLogo src={logoSrc} className="h-5"/>
+            </div>
+            {/* Collapse Sidebar Button */}
+            <button type="button" onClick={toggleSidebar} className={`p-1.5 rounded-[8px] transition-all cursor-pointer ${isLight ? "text-slate-400 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 shadow-2xs" : "text-slate-500 hover:text-white hover:bg-white/[0.08]"}`} title="Collapse sidebar" aria-label="Collapse sidebar">
+              <PanelLeftClose className="w-3.5 h-3.5"/>
+            </button>
+          </>)}
       </div>
+      {/* ===================================================================== */}
+      {/* 2. SCROLLABLE NAVIGATION BODY (Profile Section Naturally Scrolls)     */}
+      {/* ===================================================================== */}
+      <div onScroll={handleTooltipLeave} className="flex-1 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        {isSidebarCollapsed ? (
+        /* Mini Collapsed View */
+        <div className="py-2.5 flex flex-col items-center gap-2 px-2">
+            {/* Collapsed Profile Avatar */}
+            <Link href="/dashboard/profile" onClick={() => {
+                handleTooltipLeave();
+                if (onClose)
+                    onClose();
+            }} onMouseEnter={(e) => handleTooltipEnter(pu?.name || "My Profile", e)} onMouseLeave={handleTooltipLeave} aria-label={str(pu?.name || "Profile")} className="w-10 h-10 rounded-full overflow-hidden border border-black/10 dark:border-white/10 shadow-xs flex items-center justify-center bg-gradient-to-tr from-dash-accent to-dash-accent-strong text-white cursor-pointer hover:scale-105 transition-transform shrink-0">
+              {pu?.profile_picture ? (<Image src={str(pu.profile_picture) ?? ""} alt={str(pu?.name || "Avatar") ?? ""} width={40} height={40} className="w-full h-full object-cover"/>) : (<span className="font-semibold text-xs">
+                  {pu?.name ? initialsOf(pu.name)
+                    : "U"}
+                </span>)}
+            </Link>
+            <div className="w-6 h-[0.5px] bg-slate-200 dark:bg-white/10 my-1"/>
+            {/* Squircles Rail */}
+            <nav className="flex flex-col items-center gap-1.5 w-full">
+              {DASHBOARD_MENU_GROUPS.flatMap((group) => group.items).map((item) => {
+                const ItemIcon = item.icon;
+                const isActive = cleanPath === item.href;
 
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-[60] lg:hidden transition-opacity"
-          onClick={() => setIsOpen(false)}
-        />
-      )}
-
-      <aside
-        className={`fixed lg:static top-0 left-0 z-[70]  h-[100dvh] bg-gray-50 overflow-y-auto custom-scrollbar transition-all duration-300 ease-in-out 
-        ${isOpen ? "translate-x-0 w-full" : "-translate-x-full lg:translate-x-0 lg:w-full w-[300px]"}
-        p-4 lg:p-6 border-r border-gray-200 lg:block shadow-2xl lg:shadow-none `}
-      >
-        <div className="lg:hidden flex justify-end mb-4">
-          <button
-            onClick={() => setIsOpen(false)}
-            className="p-2 text-2xl text-gray-500 hover:text-red-500"
-          >
-            <HiX />
-          </button>
-        </div>
-        <div className="flex items-center p-4 bg-white rounded-2xl shadow-sm mb-6">
-          <Link
-            href={"/dashboard/profile"}
-            className="relative w-14 h-14 rounded-full overflow-hidden border"
-          >
-            <Image
-              src={
-                profileUser
-                  ? profileUser?.profile_picture || "/profile-image.jpg"
-                  : "/icons/profile.webp"
-              }
-              alt="User Avatar"
-              fill
-              className="object-cover"
-            />
-          </Link>
-          <div className="ml-3">
-            <h2 className="font-bold text-lg text-gray-800">
-              {profileUser?.name}
-            </h2>
-            <p className="text-xs text-gray-500 font-thin">
-              {profileUser?.email}
-            </p>
-          </div>
-        </div>
-        {menuGroups.map((group, index) => (
-          <div key={index} className="mb-6">
-            <div className="flex items-center gap-2 mb-3 px-2">
-              <Image src={group.icon} width={30} height={30} alt="icon" />
-              <h3 className="text-xl font-semibold text-gray-700">
-                {group.title}
-              </h3>
-            </div>
-
-            <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100">
-              {group.items.map((item, idx) => {
-                const isActive = pathname === item.href;
-
-                return (
-                  <Link
-                    key={idx}
-                    href={item.href}
-                    onClick={handleLinkClick}
-                    className={`group relative flex items-center justify-between p-4 transition-all duration-300 ease-in-out 
-                  ${isActive ? "bg-secondary/10 shadow-sm" : "bg-white hover:bg-gray-50"} 
-                 ${idx !== group.items.length - 1 ? "border-b border-gray-100" : ""}`}
-                  >
-                    <div
-                      className={`absolute left-0 top-0 h-full w-1 bg-secondary transition-transform duration-300 ease-out
-                      ${isActive ? "scale-y-100" : "scale-y-0"}`}
-                    />
-
-                    {/* Content wrapper with translate animation */}
-                    <div
-                      className={`flex items-center gap-3 transition-transform duration-300 ease-in-out
-                   ${isActive ? "translate-x-3" : ""}`}
-                    >
-                      {item.icon && (
-                        <div>
-                          <Image
-                            src={item.icon}
-                            width={28}
-                            height={28}
-                            alt={item.name}
-                          />
-                        </div>
-                      )}
-                      <span
-                        className={`text-sm transition-colors duration-300 
-                     ${isActive ? "text-secondary font-semibold" : "text-gray-500 group-hover:text-gray-900"}`}
-                      >
-                        {item.name}
-                      </span>
+                return (<Link key={item.id} href={item.href} onClick={() => {
+                        handleTooltipLeave();
+                        if (onClose)
+                            onClose();
+                    }} onMouseEnter={(e) => handleTooltipEnter(item.name, e)} onMouseLeave={handleTooltipLeave} aria-label={item.name} className={`w-9 h-9 rounded-[9px] flex items-center justify-center transition-all duration-150 cursor-pointer group ${isActive ? "ring-2 ring-dash-accent shadow-md scale-105" : "hover:scale-105"}`}>
+                    <div className={`w-7 h-7 rounded-[7px] bg-gradient-to-tr ${item.gradient} text-white flex items-center justify-center shrink-0 ${item.shadow}`}>
+                      <ItemIcon className="w-3.5 h-3.5 text-white"/>
                     </div>
-                  </Link>
-                );
-              })}
+                  </Link>);
+            })}
+            </nav>
+            <div className="w-6 h-[0.5px] bg-slate-200 dark:bg-white/10 my-1"/>
+            {/* Collapsed Logout Button */}
+            <button type="button" onClick={handleLogout} disabled={loggingOut} onMouseEnter={(e) => handleTooltipEnter("Sign Out", e)} onMouseLeave={handleTooltipLeave} aria-label="Sign Out" className={`w-8 h-8 rounded-[8px] flex items-center justify-center transition-all cursor-pointer ${isLight ? "text-slate-400 hover:text-rose-600 hover:bg-rose-50" : "text-slate-500 hover:text-rose-400 hover:bg-rose-500/10"}`}>
+              {loggingOut ? <ImSpinner2 className="animate-spin text-xs text-rose-500"/> : <LogOut className="w-3.5 h-3.5"/>}
+            </button>
+          </div>) : (
+        /* Expanded iPhone Settings Inset Grouped View */
+        <div className="px-3 pt-3 pb-8 space-y-3.5">
+            {/* =============================================================== */}
+            {/* PROFILE CARD AT TOP (Non-sticky, naturally scrolls with content)*/}
+            {/* =============================================================== */}
+            <div>
+              <Link href="/dashboard/dashboard" onClick={() => {
+                if (onClose)
+                    onClose();
+            }} className={`block rounded-[14px] p-2.5 transition-all duration-150 cursor-pointer group shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-none border ${cleanPath === "/dashboard/dashboard"
+                ? isLight
+                    ? "bg-white border-dash-accent ring-2 ring-dash-accent/20"
+                    : "bg-[#0f182c] border-dash-accent ring-2 ring-dash-accent/30"
+                : isLight
+                    ? "bg-white border-slate-200/80 hover:bg-slate-50/80"
+                    : "bg-[#0f182c] border-white/[0.07] hover:bg-white/[0.03]"}`} title="View Profile">
+                <div className="flex items-center gap-3">
+                  {/* Circular Avatar */}
+                  <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 border border-black/5 dark:border-white/10 shadow-xs flex items-center justify-center bg-gradient-to-tr from-dash-accent to-dash-accent-strong text-white">
+                    {pu?.profile_picture ? (<Image src={str(pu.profile_picture) ?? ""} alt={str(pu?.name || "Avatar") ?? ""} width={44} height={44} className="w-full h-full object-cover group-hover:scale-105 transition-transform"/>) : (<span className="font-bold text-sm tracking-tight">
+                        {pu?.name ? initialsOf(pu.name)
+                    : "U"}
+                      </span>)}
+                  </div>
+                  {/* Name & Subtitles */}
+                  <div className="min-w-0 flex-1">
+                    <h2 className={`text-[13px] font-semibold tracking-tight truncate leading-tight transition-colors ${isLight ? "text-slate-900 group-hover:text-dash-accent-strong" : "text-white group-hover:text-dash-accent-strong"}`}>
+                      {nodeOf(pu?.name || "Customer Hub")}
+                    </h2>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate leading-tight mt-0.5">{nodeOf(rec(pu?.elite)?.status_name || "TEKZO Account")}</p>
+                    <p className="text-[10px] text-dash-accent-strong font-medium truncate leading-tight mt-0.5">{nodeOf(pu?.email || pu?.phone || "Account, Security & Orders")}</p>
+                  </div>
+                  {/* Right Chevron */}
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 stroke-[2] transition-colors shrink-0"/>
+                </div>
+              </Link>
             </div>
+            {/* =============================================================== */}
+            {/* INSET GROUPED CARDS (Account, Orders, Reviews, Selling)          */}
+            {/* =============================================================== */}
+            <nav className="space-y-3.5">
+              {DASHBOARD_MENU_GROUPS.map((group, groupIdx) => (<div key={groupIdx}>
+                  {/* iOS Section Title */}
+                  <span className={`text-[10px] font-semibold uppercase tracking-[0.06em] px-2 block mb-1 leading-none ${isLight ? "text-slate-400" : "text-slate-500"}`}>{group.title}</span>
+                  {/* iPhone Inset Rounded Group Card */}
+                  <div className={`rounded-[14px] overflow-hidden border shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-none transition-colors ${isLight ? "bg-white border-slate-200/80" : "bg-[#0f182c] border-white/[0.07]"}`}>
+                    {group.items.map((item, itemIdx) => {
+                    const ItemIcon = item.icon;
+                    const isActive = cleanPath === item.href;
+                    const isLast = itemIdx === group.items.length - 1;
+
+                    return (<div key={item.id} className="relative">
+                          <Link href={item.href} onClick={() => {
+                            if (onClose)
+                                onClose();
+                        }} className={`flex items-center justify-between min-h-[40px] px-3 py-2 transition-colors cursor-pointer group ${isActive
+                            ? isLight
+                                ? "bg-dash-accent/8 text-dash-accent-strong"
+                                : "bg-dash-accent/18 text-dash-accent-strong"
+                            : isLight
+                                ? "text-slate-700 hover:bg-slate-50/90"
+                                : "text-slate-300 hover:bg-white/[0.03]"}`}>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {/* Apple Squircle Icon */}
+                              <div className={`w-7 h-7 rounded-[7px] bg-gradient-to-tr ${item.gradient} text-white flex items-center justify-center shrink-0 transition-transform duration-150 ${item.shadow} ${isActive ? "scale-105" : "group-hover:scale-105"}`}>
+                                <ItemIcon className="w-3.5 h-3.5 text-white"/>
+                              </div>
+                              {/* Item Title */}
+                              <span className={`text-[12.5px] truncate transition-colors ${isActive
+                            ? isLight
+                                ? "font-semibold text-dash-accent-strong"
+                                : "font-semibold text-white"
+                            : isLight
+                                ? "font-normal text-slate-700 group-hover:text-slate-950"
+                                : "font-normal text-slate-300 group-hover:text-white"}`}>
+                                {item.name}
+                              </span>
+                            </div>
+                            {/* Right iOS Disclosure Indicator */}
+                            <ChevronRight className={`w-3.5 h-3.5 stroke-[2] transition-transform duration-150 flex-shrink-0 ${isActive
+                            ? isLight
+                                ? "text-dash-accent-strong translate-x-0.5"
+                                : "text-dash-accent-strong translate-x-0.5"
+                            : isLight
+                                ? "text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5"
+                                : "text-slate-600 group-hover:text-slate-400 group-hover:translate-x-0.5"}`}/>
+                          </Link>
+                          {/* Indented iOS Hairline Divider (starts after squircle icon) */}
+                          {!isLast && <div className={`h-[0.5px] ml-[46px] ${isLight ? "bg-slate-100" : "bg-white/[0.05]"}`}/>}
+                        </div>);
+                })}
+                  </div>
+                </div>))}
+              {/* Bottom Inset Sign Out Action Card (iPhone Settings style) */}
+              <div className={`rounded-[14px] overflow-hidden border shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:shadow-none transition-colors mt-2 ${isLight ? "bg-white border-slate-200/80" : "bg-[#0f182c] border-white/[0.07]"}`}>
+                <button type="button" onClick={handleLogout} disabled={loggingOut} className={`w-full py-2.5 px-3 text-[12.5px] font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer ${isLight ? "text-rose-600 hover:bg-rose-50" : "text-rose-400 hover:bg-rose-500/10"}`}>
+                  {loggingOut ? (<>
+                      <ImSpinner2 className="animate-spin text-xs"/>
+                      <span>Signing Out...</span>
+                    </>) : (<>
+                      <LogOut className="w-3.5 h-3.5"/>
+                      <span>Sign Out</span>
+                    </>)}
+                </button>
+              </div>
+            </nav>
+          </div>)}
+      </div>
+      {/* ===================================================================== */}
+      {/* 3. WHATSAPP-STYLE INSTANT HOVER POPUP (Icon Level Center Aligned)     */}
+      {/* ===================================================================== */}
+      {isSidebarCollapsed && hoveredTooltip && (<div className="fixed z-[9999] pointer-events-none -translate-y-1/2 flex items-center select-none" style={{
+                top: `${hoveredTooltip.top}px`,
+                left: `${hoveredTooltip.left}px`,
+            }}>
+          {/* Triangular Left Arrow Pointer */}
+          <svg className={`w-2 h-3.5 shrink-0 -mr-[1px] z-10 ${isLight ? "text-[#111b21]" : "text-[#1f2c34]"}`} viewBox="0 0 8 14" fill="currentColor" aria-hidden="true">
+            <path d="M8 0L0 7L8 14Z"/>
+          </svg>
+          {/* WhatsApp Style Tooltip Pill */}
+          <div className={`px-3 py-1.5 rounded-lg text-xs font-medium tracking-tight whitespace-nowrap shadow-xl flex items-center ${isLight ? "bg-[#111b21] text-white shadow-[0_4px_16px_rgba(0,0,0,0.28)]" : "bg-[#1f2c34] text-[#e9edef] border border-white/10 shadow-[0_4px_16px_rgba(0,0,0,0.55)]"}`}>
+            {nodeOf(hoveredTooltip.name)}
           </div>
-        ))}
-
-        {/* Logout Button */}
-        <button
-          type="button"
-          onClick={handelLogout}
-          disabled={loading}
-          className={`flex items-center justify-center gap-2 w-full px-4 py-4 rounded-xl text-white transition-all duration-300 
-                ${loading ? "bg-red-400 cursor-not-allowed" : "bg-red-500 cursor-pointer hover:bg-red-600"}`}
-        >
-          {loading ? (
-            <>
-              <ImSpinner2 className="animate-spin text-lg" />
-              <span>Logging out...</span>
-            </>
-          ) : (
-            <>
-              <MdLogout className="text-lg" />
-              <span>Logout</span>
-            </>
-          )}
-        </button>
-
-        <div className="bg-transparent h-17 lg:h-15"></div>
-      </aside>
-    </div>
-  );
-};
-
-export default Sidebar;
+        </div>)}
+    </div>);
+}

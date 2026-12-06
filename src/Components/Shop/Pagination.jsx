@@ -3,105 +3,87 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { rec } from "@/lib/json";
+import { keyFrom, nodeOf } from "@/lib/render";
 
 export default function Pagination({ shopProducts, currentPage }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
 
-  const pagination = shopProducts?.pagination;
+    const pagination = rec(shopProducts)?.pagination;
 
-  if (!pagination) return null;
+    if (!pagination)
+        return null;
 
-  const totalPages = pagination.last_page;
+    // Raw API value: pushed and compared (`===`) as-is below; `<=`, `<` and
+    // `-` convert it to a number, as `Number()` does.
+    const totalPages = rec(pagination)?.last_page;
+    const total = Number(totalPages);
 
-  const buildPageUrl = (page) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("page", page);
-    return `${pathname}?${params.toString()}`;
-  };
+    // Nothing to paginate to — showing a lone, clickable "1" here was
+    // confusing when every product already fit on a single page.
+    if (total <= 1)
+        return null;
 
-  const getPageNumbers = () => {
-    const pages = [];
-    const maxVisiblePages = 5;
+    const buildPageUrl = (page) => {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("page", String(page));
+        return `${pathname}?${params.toString()}`;
+    };
 
-    if (totalPages <= maxVisiblePages) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
+    const getPageNumbers = () => {
+        const pages = [];
+        const maxVisiblePages = 5;
 
-      if (currentPage > 3) pages.push("...");
+        if (total <= maxVisiblePages) {
+            for (let i = 1; i <= total; i++)
+                pages.push(i);
+        }
+        else {
+            pages.push(1);
 
-      const start = Math.max(2, currentPage - 1);
-      const end = Math.min(totalPages - 1, currentPage + 1);
+            if (currentPage > 3)
+                pages.push("...");
 
-      for (let i = start; i <= end; i++) {
-        pages.push(i);
-      }
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(total - 1, currentPage + 1);
 
-      if (currentPage < totalPages - 2) pages.push("...");
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
 
-      pages.push(totalPages);
-    }
+            if (currentPage < total - 2)
+                pages.push("...");
 
-    return pages;
-  };
+            pages.push(totalPages);
+        }
 
-  return (
-    <nav className="flex items-center justify-center gap-1.5 pt-10 lg:pt-15">
+        return pages;
+    };
+
+    return (<nav className="flex items-center justify-center gap-1.5 pt-10 lg:pt-15">
       {/* Previous Button */}
-      {currentPage === 1 ? (
-        <span className="w-10 h-10 flex items-center justify-center rounded-[10px] border border-gray-200 bg-white text-gray-300 opacity-30 cursor-not-allowed">
-          <ChevronLeft size={15} strokeWidth={2} />
-        </span>
-      ) : (
-        <Link
-          href={buildPageUrl(currentPage - 1)}
-          className="w-10 h-10 flex items-center justify-center rounded-[10px] border border-gray-200 bg-white text-gray-400 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-600 transition-all"
-        >
-          <ChevronLeft size={15} strokeWidth={2} />
-        </Link>
-      )}
-
+      {currentPage === 1 ? (<span aria-hidden="true" className="w-10 h-10 flex items-center justify-center rounded-[10px] border border-gray-200 bg-white text-gray-300 opacity-30 cursor-not-allowed">
+          <ChevronLeft size={15} strokeWidth={2}/>
+        </span>) : (<Link prefetch={false} href={buildPageUrl(currentPage - 1)} aria-label="Previous page" className="w-10 h-10 flex items-center justify-center rounded-[10px] border border-gray-200 bg-white text-gray-400 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-600 transition-all">
+          <ChevronLeft size={15} strokeWidth={2}/>
+        </Link>)}
       {/* Page Numbers */}
       <div className="flex items-center gap-1.5">
-        {getPageNumbers().map((page, index) =>
-          page === "..." ? (
-            <span
-              key={`ellipsis-${index}`}
-              className="w-8 h-10 flex items-center justify-center text-gray-300 text-sm tracking-widest"
-            >
+        {getPageNumbers().map((page, index) => page === "..." ? (<span key={`ellipsis-${index}`} className="w-8 h-10 flex items-center justify-center text-gray-300 text-sm tracking-widest">
               ···
-            </span>
-          ) : (
-            <Link
-              key={page}
-              href={buildPageUrl(page)}
-              className={`w-10 h-10 flex items-center justify-center rounded-[10px] text-sm font-medium transition-all
-              ${
-                currentPage === page
-                  ? "bg-primary  text-white"
-                  : "bg-white border border-gray-200 text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700"
-              }`}
-            >
-              {page}
-            </Link>
-          ),
-        )}
+            </span>) : (<Link key={keyFrom(page)} prefetch={false} href={buildPageUrl(page)} className={`w-10 h-10 flex items-center justify-center rounded-[10px] text-sm font-medium transition-all
+              ${currentPage === page
+                ? "bg-secondary  text-white"
+                : "bg-white border border-gray-200 text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700"}`}>
+              {nodeOf(page)}
+            </Link>))}
       </div>
-
       {/* Next Button */}
-      {currentPage === totalPages ? (
-        <span className="w-10 h-10 flex items-center justify-center rounded-[10px] border border-gray-200 bg-white text-gray-300 opacity-30 cursor-not-allowed">
-          <ChevronRight size={15} strokeWidth={2} />
-        </span>
-      ) : (
-        <Link
-          href={buildPageUrl(currentPage + 1)}
-          className="w-10 h-10 flex items-center justify-center rounded-[10px] border border-gray-200 bg-white text-gray-400 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-600 transition-all"
-        >
-          <ChevronRight size={15} strokeWidth={2} />
-        </Link>
-      )}
-    </nav>
-  );
+      {currentPage === totalPages ? (<span aria-hidden="true" className="w-10 h-10 flex items-center justify-center rounded-[10px] border border-gray-200 bg-white text-gray-300 opacity-30 cursor-not-allowed">
+          <ChevronRight size={15} strokeWidth={2}/>
+        </span>) : (<Link prefetch={false} href={buildPageUrl(currentPage + 1)} aria-label="Next page" className="w-10 h-10 flex items-center justify-center rounded-[10px] border border-gray-200 bg-white text-gray-400 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-600 transition-all">
+          <ChevronRight size={15} strokeWidth={2}/>
+        </Link>)}
+    </nav>);
 }

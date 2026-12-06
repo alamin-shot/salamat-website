@@ -1,25 +1,38 @@
+import { fieldsOf, orList, requireString, toDateInput } from "@/lib/json";
+
+const INTERNAL_API_TOKEN = process.env.INTERNAL_API_TOKEN;
+
 export async function GET() {
-    const baseUrl = (process.env.NEXT_PUBLIC_URL || 'https://tekzo.com.bd').replace(/\/$/, '');
+    const baseUrl = (process.env.NEXT_PUBLIC_URL || 'https://www.tekzo.com.bd').replace(/\/$/, '');
 
     try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories`, {
-            next: {revalidate: 3600},
+            headers: {
+                Accept: "application/json",
+                ...(INTERNAL_API_TOKEN && { "X-Internal-Token": INTERNAL_API_TOKEN }),
+            },
+            next: { revalidate: 3600 },
         });
 
-        if (!res.ok) throw new Error("API failed");
+        if (!res.ok)
+            throw new Error("API failed");
 
+        // `json.data || []` then `.map` / `cat.slug.replace` — a null body, a
+        // non-array list, a null entry or a non-string slug all throw, which
+        // the catch below turns into the fallback sitemap, as before.
         const json = await res.json();
-        const categories = json.data || [];
+        const categories = orList(fieldsOf(json).data);
 
-        const urls = categories.map((cat) => {
-            const safeSlug = cat.slug
+        const urls = categories.map((entry) => {
+            const cat = fieldsOf(entry);
+            const safeSlug = requireString(cat.slug)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&apos;');
 
-            const lastModDate = cat.updated_at ? new Date(cat.updated_at).toISOString() : new Date().toISOString();
+            const lastModDate = cat.updated_at ? new Date(toDateInput(cat.updated_at)).toISOString() : new Date().toISOString();
 
             return `
     <url>
@@ -47,7 +60,8 @@ export async function GET() {
             },
         });
 
-    } catch (error) {
+    }
+    catch (error) {
         const emptySitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
@@ -57,7 +71,7 @@ export async function GET() {
 </urlset>`;
 
         return new Response(emptySitemap, {
-            headers: {"Content-Type": "application/xml"}
+            headers: { "Content-Type": "application/xml" }
         });
     }
 }

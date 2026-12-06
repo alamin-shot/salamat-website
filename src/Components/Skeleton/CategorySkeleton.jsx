@@ -30,7 +30,7 @@ const SectionHeadingSkeleton = () => (
 
 const CategorySkeleton = ({ sections = 2, cardsPerSection = 4 }) => {
   return (
-    <div className="container">
+    <div className="">
       {Array.from({ length: sections }).map((_, sectionIndex) => (
         <div
           key={sectionIndex}
