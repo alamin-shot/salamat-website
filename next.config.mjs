@@ -95,7 +95,7 @@ const nextConfig = {
       // Server Actions (login/register, contact form) reject requests whose
       // Origin doesn't match the Host. Behind Cloudflare/nginx the forwarded
       // host can differ, so the public domains are allowed explicitly.
-      allowedOrigins: ["www.tekzo.com.bd", "tekzo.com.bd"],
+      allowedOrigins: ["www.tekzo.com.bd", "tekzo.com.bd", "www.salamatinnovation.com", "salamatinnovation.com"],
     },
   },
   images: {
