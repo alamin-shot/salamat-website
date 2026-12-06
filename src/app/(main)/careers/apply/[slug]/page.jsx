@@ -52,7 +52,7 @@ export default async function JobDetails({ params }) {
     const j = fieldsOf(job);
 
     return (<div>
-      <Banner image={"/loginPage/contact-about-bg.webp"} title={"apply to Tekzo"}/>
+      <Banner image={"/loginPage/contact-about-bg.webp"} title={"apply to Salamat Innovation"}/>
       <main className="max-w-7xl mx-auto pt-4 lg:pt-16">
         <div className="lg:flex gap-8 lg:gap-16">
           {/* LEFT COLUMN: Description + Image */}
