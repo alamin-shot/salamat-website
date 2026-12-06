@@ -1,0 +1,521 @@
+"use client";
+import React, { useState, useEffect, useRef } from "react";
+import Image from "next/image";
+import Breadcrumbs from "@/Components/ReuseableComponent/ProductDetails/ProductBreadcrumbs";
+import { GoGift } from "react-icons/go";
+import PricingSelector from "./PricingSelector";
+import { MdMoney } from "react-icons/md";
+import DynamicPills from "@/Components/ReuseableComponent/ProductDetails/DynamicPills";
+import Loader from "@/Components/Loader/Loader";
+import RelatedProducts from "./RelatedProducts";
+import { useRouter } from "next/navigation";
+import clientFetchAPI from "@/utils/clientFetchAPI";
+import { getAuthUser } from "@/utils/getAuthUser";
+import { MdArrowForwardIos } from "react-icons/md";
+import ShareDetails from "./ShareDetails";
+import { fireCartAdded } from "@/context/CounterContext";
+import Banner from "@/Components/ReuseableComponent/Banner";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Navigation } from "swiper/modules";
+import "swiper/css";
+import "swiper/css/navigation";
+import ImageModal from "@/Components/PreownedDevice/ImageModal";
+import { ShoppingCart } from "lucide-react";
+
+export default function ProductDetails({
+  productDetails,
+  relatedProductsData,
+}) {
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [selectedVariant, setSelectedVariant] = useState(null);
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
+  const variantContainerRef = useRef(null);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [isAdded, setIsAdded] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const router = useRouter();
+
+  const availableVariants =
+    productDetails?.variants?.filter(
+      (v) => v.stock === true || v.stock === 1,
+    ) || [];
+
+  useEffect(() => {
+    if (productDetails?.variants?.length > 0) {
+      const inStockVariants = productDetails.variants.filter(
+        (v) => v.stock === true || v.stock === 1,
+      );
+
+      // 2. fallback: variant
+      const defaultVariant =
+        inStockVariants.length > 0
+          ? inStockVariants[0]
+          : productDetails.variants[0];
+
+      setSelectedVariant(defaultVariant);
+
+      // image sync
+      if (productDetails?.images) {
+        const matchingImgIndex = productDetails.images.findIndex(
+          (img) => img.attribute?.id === defaultVariant.attribute?.id,
+        );
+        if (matchingImgIndex !== -1) setActiveIndex(matchingImgIndex);
+      }
+    }
+  }, [productDetails]);
+
+  useEffect(() => {
+    const activeImgColorId =
+      productDetails?.images?.[activeIndex]?.attribute?.id;
+    if (!activeImgColorId) return;
+
+    if (selectedVariant?.attribute?.id === activeImgColorId) return;
+
+    const colorVariants = productDetails?.variants?.filter(
+      (v) => v.attribute?.id === activeImgColorId,
+    );
+
+    if (colorVariants.length > 0) {
+      const inStock = colorVariants.find(
+        (v) => v.stock === true || v.stock === 1,
+      );
+      setSelectedVariant(inStock || colorVariants[0]);
+    }
+  }, [activeIndex]);
+
+  useEffect(() => {
+    if (selectedVariant) setQuantity(1);
+  }, [selectedVariant?.id]);
+
+  useEffect(() => {
+    if (selectedVariant && variantContainerRef.current) {
+      const activeElement = variantContainerRef.current.querySelector(
+        `[data-id="${selectedVariant.id}"]`,
+      );
+      if (activeElement) {
+        activeElement.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+  }, [selectedVariant]);
+
+  const saveToLocalCart = (quantity = 1) => {
+    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+    const slug = productDetails?.slug || productDetails?.id?.toString();
+    const existingIndex = cart.findIndex(
+      (item) => item.slug === slug && item.variantId === productDetails?.id,
+    );
+    if (existingIndex !== -1) {
+      cart[existingIndex].quantity += quantity;
+    } else {
+      cart.push({
+        slug: slug,
+        variantId: productDetails?.id,
+        quantity,
+        pre_owned_id: productDetails?.id,
+      });
+    }
+    localStorage.setItem("cart", JSON.stringify(cart));
+  };
+
+  const handleBuyNow = async () => {
+    if (buyingNow) return;
+    setBuyingNow(true);
+
+    try {
+      const user = await getAuthUser();
+      if (user) {
+        const response = await clientFetchAPI(`/customer/carts`, "POST", {
+          variant_id: productDetails?.product_variant_id,
+          pre_owned_id: productDetails?.id,
+          quantity,
+        });
+      } else {
+        saveToLocalCart(quantity);
+      }
+      router.push("/checkout");
+    } catch (err) {
+      console.error("Buy Now error:", err);
+      saveToLocalCart(quantity);
+      router.push("/checkout");
+    } finally {
+      setBuyingNow(false);
+    }
+  };
+
+  const handleAddToCart = async () => {
+    if (addingToCart || isAdded) return;
+    setAddingToCart(true);
+
+    try {
+      const user = await getAuthUser();
+
+      if (!user) {
+        // User is not logged in - redirect to login
+        router.push("/login");
+        setAddingToCart(false);
+        return;
+      }
+
+      // User is logged in - add to cart via API with complete product details
+      const response = await clientFetchAPI(`/customer/carts`, "POST", {
+        variant_id: productDetails?.product_variant_id,
+        pre_owned_id: productDetails?.id,
+        quantity,
+      });
+      setIsAdded(true);
+      fireCartAdded();
+      setTimeout(() => setIsAdded(false), 2000);
+    } catch (err) {
+      console.error("Add to Cart Error:", err);
+      // Fallback to local cart on error
+      saveToLocalCart(quantity);
+      setIsAdded(true);
+      fireCartAdded();
+      setTimeout(() => setIsAdded(false), 2000);
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
+  if (!productDetails || !selectedVariant) {
+    return <Loader />;
+  }
+
+  const availability = true;
+
+  return (
+    <div className="">
+      <Banner
+        image={productDetails?.brand?.shop_banner}
+        title={productDetails?.brand?.name}
+        logo={productDetails?.brand?.primary_logo}
+      />
+      <div className="rounded-[40px] lg:bg-gray-100 lg:p-10 lg:pt-4 my-mt">
+        <Breadcrumbs product={productDetails} />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 rounded-[45px] lg:bg-gray-100 mt-6 lg:mt-0">
+          {/* LEFT SIDE: Product Info */}
+          <div className="space-y-4 order-2 lg:order-1">
+            <h1 className="text-3xl text-gray-800">
+              {productDetails?.product_name}
+            </h1>
+            <p className="text-sm text-gray-500 leading-relaxed">
+              {productDetails?.headline}
+            </p>
+
+            <div className="flex gap-4 text-sm mt-4">
+              <p>
+                <span className="font-semibold">SKU:</span>{" "}
+                {selectedVariant?.sku}
+              </p>
+              <p>
+                <span className="font-semibold">Status:</span>{" "}
+                <span
+                  className={`text-secondary font-bold ${productDetails?.is_stock === true ? "text-secondary" : "text-red-500"}`}
+                >
+                  {availability === true ? "Available" : "Out of Stock"}
+                </span>
+              </p>
+            </div>
+
+            {/* Discount Section */}
+            <div className="bg-gray-200 p-2 mt-6 rounded-3xl overflow-hidden">
+              <div className="relative rounded-3xl bg-white flex ">
+                <div className="font-semibold text-center text-sm text-gray-800 w-45 py-5 ">
+                  {/* Save {selectedVariant?.discount_amount.toFixed(0) || 0} ৳ */}
+                </div>
+                <div className="text-gray-700 text-sm py-5 w-full pl-5 xl:pl-9">
+                  <span className="font-semibold">Code:</span>{" "}
+                  {selectedVariant?.discount_label || "N/A"}
+                </div>
+                <span className="absolute left-24 xl:left-30 -top-5 bg-gray-200 h-8 w-8 rounded-full z-10"></span>
+                <span className="absolute left-24 xl:left-30 -bottom-5 bg-gray-200 h-8 w-8 rounded-full z-10"></span>
+                <span className="absolute left-[111px] xl:left-33.5 border border-dashed border-gray-200 h-full "></span>
+              </div>
+            </div>
+
+            <PricingSelector
+              productDetails={productDetails}
+              quantity={quantity}
+              setQuantity={setQuantity}
+            />
+
+            {/* VARIANTS LIST FOR MOBILE */}
+            {/* VARIANTS LIST (DESKTOP) - Hiding out of stock here */}
+            <div className="flex-1 shadow-sm bg-white z-10 rounded-xl max-h-[350px] p-2 lg:hidden grid grid-cols-2 items-stretch content-start gap-1 overflow-y-auto">
+              {productDetails?.variants?.map((item) => (
+                <div
+                  key={item.id}
+                  className="text-center px-2 py-3 text-sm font-medium rounded-lg border border-primary bg-primary text-white break-all"
+                >
+                  <span className="w-full px-1">{item?.name}:</span>
+                  <span className="w-full px-1">{item?.value}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Action Buttons */}
+            {availability ? (
+              <div className="grid grid-cols-2 gap-4 mt-6">
+                {/* Buy Now Button */}
+                <button
+                  onClick={handleBuyNow}
+                  disabled={buyingNow}
+                  className={`py-4 rounded-xl text-sm font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
+                    buyingNow
+                      ? "bg-primary/70 text-white cursor-wait"
+                      : "bg-primary text-white hover:bg-[#e5692a] active:scale-[0.98]"
+                  }`}
+                >
+                  {buyingNow ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                      Processing...
+                    </>
+                  ) : (
+                    "Buy Now"
+                  )}
+                </button>
+
+                {/* Add to Cart Button */}
+                <button
+                  onClick={handleAddToCart}
+                  disabled={addingToCart || isAdded}
+                  className={`py-4 rounded-xl text-sm font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
+                    addingToCart || isAdded
+                      ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                      : "bg-gray-900 text-white hover:bg-gray-800 active:scale-[0.98]"
+                  }`}
+                >
+                  {addingToCart ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                      Adding...
+                    </>
+                  ) : isAdded ? (
+                    "Added!"
+                  ) : (
+                    <>
+                      <ShoppingCart size={16} />
+                      Add to Cart
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6">
+                <button
+                  disabled
+                  className="w-full bg-gray-300 text-gray-600 py-4 rounded-xl font-bold cursor-not-allowed"
+                >
+                  Out of Stock
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* MIDDLE: PHOTO SLIDER */}
+          <div className="flex flex-col items-center justify-center order-1 lg:order-2 gap-4">
+            <div
+              className="relative w-full aspect-square max-w-[450px] border border-gray-100 rounded-xl bg-white cursor-pointer group my-rounded overflow-hidden"
+              onClick={() => setIsImageModalOpen(true)}
+            >
+              <Swiper
+                modules={[Navigation]}
+                navigation={{
+                  nextEl: ".swiper-button-next-custom",
+                  prevEl: ".swiper-button-prev-custom",
+                }}
+                onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
+                className="w-full h-full"
+              >
+                {productDetails?.images?.map((item, i) => (
+                  <SwiperSlide
+                    key={i}
+                    // Added h-full and overflow-hidden
+                    className="w-full h-full flex items-center justify-center overflow-hidden"
+                  >
+                    <Image
+                      src={
+                        item?.image_path?.includes(
+                          "https://d2c2zgda4zwbg9.cloudfront.net/",
+                        )
+                          ? item.image_path
+                          : "/placeholder.jpg"
+                      }
+                      alt={`${productDetails.product_name} ${item?.attribute?.name}`}
+                      // Using fill is often better for "cover" images in Next.js
+                      fill
+                      priority={i === 0}
+                      // object-cover: fills area, crops edges
+                      // object-center: aligns from the middle
+                      className="object-cover object-center "
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    />
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+
+              {/* Zoom Indicator */}
+              <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                Click to zoom
+              </div>
+
+              {/* Custom Navigation Buttons */}
+              <button
+                className="swiper-button-prev-custom absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white rounded-full p-2 shadow-md transition-all"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <svg
+                  className="w-6 h-6 text-gray-800"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+              </button>
+              <button
+                className="swiper-button-next-custom absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white rounded-full p-2 shadow-md transition-all"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <svg
+                  className="w-6 h-6 text-gray-800"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            {/* Custom Pagination Outside Image */}
+            {productDetails?.images && productDetails.images.length > 1 && (
+              <div className="flex justify-center items-center gap-1 w-full px-4">
+                {productDetails.images.map((_, index) => (
+                  <div
+                    key={index}
+                    className={`h-1.5 rounded-sm transition-all cursor-pointer ${
+                      index === activeIndex
+                        ? "bg-primary w-12"
+                        : "bg-gray-300 w-4"
+                    }`}
+                    onClick={() => {
+                      const swiperInstance =
+                        document.querySelector(".swiper")?.swiper;
+                      if (swiperInstance) {
+                        swiperInstance.slideTo(index);
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT SIDE: VARIANTS */}
+          <div className="order-3 flex flex-col gap-6">
+            <ShareDetails
+              selectedVariant={selectedVariant}
+              quantity={quantity}
+            />
+
+            <div className="flex flex-col  justify-end  text-gray-700">
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-[#9E7BFF]">Brand:</span>
+                <Image
+                  src={productDetails?.brand?.primary_logo}
+                  alt="brand"
+                  height={30}
+                  width={60}
+                  className="w-16"
+                />
+              </div>
+            </div>
+
+            {/* VARIANTS LIST (DESKTOP) - Hiding out of stock here */}
+            <div className="flex-1 shadow-sm bg-white z-10 rounded-xl max-h-[350px] p-4 hidden lg:grid grid-cols-2 items-stretch content-start gap-2 overflow-y-auto">
+              {productDetails?.variants?.map((item) => (
+                <div
+                  key={item.id}
+                  className="text-center px-2 py-3 text-sm font-medium rounded-lg border border-primary bg-primary text-white break-all"
+                >
+                  <span className="w-full px-1">{item?.name}:</span>
+                  <span className="w-full px-1">{item?.value}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Bottom Info Section */}
+            <div className="grid grid-cols-3 gap-2 lg:gap-3 mt-auto">
+              <div className="bg-white p-3 rounded-xl border border-gray-400 lg:border-0 text-center flex flex-col justify-center items-center gap-2 shadow-sm">
+                <div className="flex text-sm items-center gap-2">
+                  <GoGift className="text-2xl" />{" "}
+                  {productDetails?.purchase_point}
+                </div>
+
+                <span className="text-[10px] font-thin block text-gray-600">
+                  Purchase Point
+                </span>
+              </div>
+
+              <div className="bg-white p-3 rounded-xl border border-gray-400 lg:border-0 text-center flex flex-col justify-center items-center gap-2 shadow-sm">
+                <div className="flex text-sm items-center gap-2">
+                  <MdMoney className="text-2xl" />{" "}
+                  {productDetails?.booking_amount}
+                </div>
+
+                <span className="text-[10px] font-thin block text-gray-600">
+                  Booking Money
+                </span>
+              </div>
+
+              <div className="bg-white p-3 rounded-xl border border-gray-400 lg:border-0 text-center flex flex-col justify-center items-center gap-4 shadow-sm">
+                <Image
+                  src="/emi.svg"
+                  alt="emi"
+                  width={60}
+                  height={30}
+                  className="w-15 mt-1"
+                />
+
+                <span className="text-[10px] font-thin text-gray-600">
+                  (Not Available)
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <DynamicPills productDetails={productDetails} />
+      </div>
+      <RelatedProducts relatedProductsData={relatedProductsData} />
+
+      {/* Image Modal */}
+      <ImageModal
+        isOpen={isImageModalOpen}
+        onClose={() => setIsImageModalOpen(false)}
+        images={productDetails?.images?.map((img) => ({
+          image: img?.image_path?.includes(
+            "https://d2c2zgda4zwbg9.cloudfront.net/",
+          )
+            ? img.image_path
+            : "/placeholder.jpg",
+        }))}
+        initialIndex={activeIndex}
+        productTitle={productDetails?.product_name}
+      />
+    </div>
+  );
+}
