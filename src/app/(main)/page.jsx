@@ -1,11 +1,12 @@
-import fetchAPI from "@/utils/fetchAPI";
+// Public data only: no cookies, so "/" can be prerendered and refreshed hourly.
+import fetchPublicAPI from "@/lib/http/fetchPublicAPI";
 import HomePage from "./HomePage";
 import HomePageSalamat from "./HomePageSalamat";
 
 // fetch sliders images
 async function getSliderData() {
   try {
-    const result = await fetchAPI("/sliders");
+    const result = await fetchPublicAPI("/sliders", { revalidate: 3600 });
 
     // Probable paths based on common patterns
     if (result?.data) return result.data;
@@ -21,7 +22,7 @@ async function getSliderData() {
 // fetch feature products
 async function getCat() {
   try {
-    const result = await fetchAPI("/home-categories");
+    const result = await fetchPublicAPI("/home-categories", { revalidate: 3600 });
 
     // Probable paths based on common patterns
     if (result) return result;
@@ -36,7 +37,7 @@ async function getCat() {
 // fetch brands
 async function getBrands() {
   try {
-    const result = await fetchAPI("/brands");
+    const result = await fetchPublicAPI("/brands", { revalidate: 3600 });
 
     return result?.data || [];
   } catch (err) {
