@@ -21,7 +21,12 @@ export default async function HomePageSalamat({
         image={"/loginPage/contact-about-bg.webp"}
         title={"Claim A Warranty"}
         from={"home"}
-        slidersData={slidersData}
+        // Static top banner (API sliders: slidersData)
+        slidersData={{
+          sliders: [
+            { id: "tekzo-home-banner", image: "/banners/tekzo-home-banner.jpg", url: "/", heading: "TEKZO - The Innovative Zone" },
+          ],
+        }}
         categoriesData={categoriesData}
       ></Banner>
       <HeroSection></HeroSection>
@@ -32,7 +37,8 @@ export default async function HomePageSalamat({
       <WhyChooseUsSection></WhyChooseUsSection>
       <OurImpactSection></OurImpactSection>
       <LeadershipMessageSection></LeadershipMessageSection>
-      <NewsCoverage slidersData={slidersData}></NewsCoverage>
+      {/* Hidden for now — re-enable to show "Source Of Tech News Coverage" */}
+      {/* <NewsCoverage slidersData={slidersData}></NewsCoverage> */}
     </div>
   );
 }
