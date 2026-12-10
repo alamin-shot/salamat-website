@@ -142,11 +142,19 @@ const ProductDetailsPage = async ({ params }) => {
     const brandTagline = rec((isList(allBrands) ? allBrands : []).find((b) => rec(b)?.slug === rec(rec(data)?.brand)?.slug))?.tagline;
 
     return (<div>
-      <ProductJsonLd seo={seo} product={data}/>
+      <ProductJsonLd seo={{ ...rec(seo), canonical: tekzoCanonical(`/product/${productDetails}`) }} product={data}/>
       <ProductViewTracker product={data}/>
       <ProductDetails productDetails={data} relatedProductsData={relatedProductsData} reviewsData={reviewsData} supportPhone={rec(companySetting)?.primary_phone_number} companySetting={companySetting} policies={policies} afterDetails={(() => {
             const qa = buildProductAnswers(data, reviewsData, brandTagline);
-            return qa ? <QuickAnswers {...qa}/> : null;
+            return (<>
+              <p className="text-sm text-gray-600 text-center my-6 px-4">
+                Also available on{" "}
+                <a href={tekzoCanonical(`/product/${productDetails}`)} className="font-semibold text-secondary underline">
+                  Tekzo
+                </a>
+              </p>
+              {qa ? <QuickAnswers {...qa}/> : null}
+            </>);
         })()}/>
     </div>);
 };
