@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import Banner from "@/Components/ReuseableComponent/Banner";
 import { pageCanonical } from "@/lib/seo/jsonLd";
 import Breadcrumbs from "@/Components/ReuseableComponent/Breadcrumbs";
@@ -30,7 +31,7 @@ export async function generateMetadata({ searchParams }) {
     const title = str(seoData?.title);
     const description = str(seoData?.description) ?? "";
     const keywords = tagsOr(seoData?.tags, []);
-    const canonical = pageCanonical(seoData?.canonicalUrl, "/marketplace");
+    const canonical = tekzoCanonical("/marketplace");
     const ogImage = str(seoData?.ogImage) || "/all-product-banner.webp";
     const siteName = str(seoData?.siteName);
 

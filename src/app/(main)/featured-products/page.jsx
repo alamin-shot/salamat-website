@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import Banner from "@/Components/ReuseableComponent/Banner";
 import ProductListJsonLd from "@/Components/SEO/ProductListJsonLd";
 import Breadcrumbs from "@/Components/ReuseableComponent/Breadcrumbs";
@@ -12,7 +13,7 @@ export const revalidate = 3600;
 // ─── Metadata Generation ───────────────────────────────────────
 export async function generateMetadata() {
     const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
-    const canonical = `${baseUrl}/featured-products`;
+    const canonical = tekzoCanonical("/featured-products");
     const title = "Featured Products";
     const description = "Explore our featured products at Tekzo. Discover authentic smartphones, audio devices, smart wearables, and premium accessories in Bangladesh with official warranty.";
     const ogImage = "/sidebar-icons/offers.png";

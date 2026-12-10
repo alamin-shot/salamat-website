@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 // app/products/[productDetails]/page.jsx
 import dynamic from "next/dynamic";
 import QuickAnswers from "@/Components/SEO/QuickAnswers";
@@ -29,7 +30,7 @@ export async function generateMetadata({ params, searchParams }) {
     // it in the fallback canonical rather than collapsing to the bare slug.
     // Always this page's own URL — the API's seo.canonical used to point at
     // /product/{slug}, a different page.
-    const canonical = `${baseUrl}/used-device/product/${slug}${preOwnedId ? `?preOwnedId=${String(preOwnedId)}` : ""}`;
+    const canonical = tekzoCanonical(`/used-device/product/${slug}${preOwnedId ? `?preOwnedId=${String(preOwnedId)}` : ""}`);
     const ogImage = str(seo?.ogImage) || "/all-product-banner.webp";
     const siteName = str(seo?.siteName);
 

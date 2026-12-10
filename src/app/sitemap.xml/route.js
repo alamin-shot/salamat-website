@@ -6,15 +6,6 @@ export async function GET() {
         <sitemap>
             <loc>${baseUrl}/static-pages-sitemap.xml</loc>
         </sitemap>
-        <sitemap>
-            <loc>${baseUrl}/shop/sitemap.xml</loc>
-        </sitemap>
-        <sitemap>
-            <loc>${baseUrl}/categories/sitemap.xml</loc>
-        </sitemap>
-        <sitemap>
-            <loc>${baseUrl}/brands/sitemap.xml</loc>
-        </sitemap>
     </sitemapindex>`;
 
     return new Response(sitemap, {

@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import React from "react";
 import ProductListJsonLd from "@/Components/SEO/ProductListJsonLd";
 import Banner from "@/Components/ReuseableComponent/Banner";
@@ -37,7 +38,7 @@ export async function generateMetadata() {
     const description = str(seo?.description) ?? "";
     const keywords = tagsOr(seo?.tags, []);
     const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
-    const canonical = str(seo?.canonical) || `${baseUrl}/shop`;
+    const canonical = tekzoCanonical("/shop");
     const ogImage = str(seo?.ogImage) || "/all-product-banner.webp";
     const siteName = str(seo?.siteName);
 

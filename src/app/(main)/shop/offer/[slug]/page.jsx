@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import Banner from "@/Components/ReuseableComponent/Banner";
 import ProductListJsonLd from "@/Components/SEO/ProductListJsonLd";
 import Breadcrumbs from "@/Components/ReuseableComponent/Breadcrumbs";
@@ -58,7 +59,7 @@ export async function generateMetadata({ params, searchParams }) {
         },
 
         alternates: {
-            canonical: `https://www.tekzo.com.bd/shop/offer/${slug}`,
+            canonical: tekzoCanonical(`/shop/offer/${slug}`),
         },
         other: {
             "content-signal": "search=yes,ai-train=no",

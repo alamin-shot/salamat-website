@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import { getUsedDevices } from "@/lib/api";
 import UsedDeviceClient from "@/Components/UsedDevice/UsedDeviceClient";
 import PageDescription from "@/Components/ReuseableComponent/PageDescription";
@@ -29,7 +30,7 @@ export async function generateMetadata() {
     const title = str(seo?.title) || "Used Devices";
     const description = seo?.description ? str(seo.description) : "";
     const keywords = tagsOr(seo?.tags, []);
-    const canonical = str(seo?.canonical) || "/used-device";
+    const canonical = tekzoCanonical("/used-device");
     const ogImage = str(seo?.logo) || "/all-product-banner.webp";
     const siteName = str(seo?.siteName) || "Tekzo";
 

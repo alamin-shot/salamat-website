@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import Banner from "@/Components/ReuseableComponent/Banner";
 import ProductListJsonLd from "@/Components/SEO/ProductListJsonLd";
 import Breadcrumbs from "@/Components/ReuseableComponent/Breadcrumbs";
@@ -19,7 +20,7 @@ export async function generateMetadata({ searchParams }) {
     const title = str(seoData?.title) || "Certified Refurbished Smartphones | Best Prices & Warranty | Tekzo";
     const description = str(seoData?.description) || "Browse top certified refurbished smartphones at Tekzo. Best prices, authentic quality, and official warranty in Bangladesh.";
     // Was /refurbished-smartphones, which 404s.
-    const canonical = `${baseUrl}/refurbished`;
+    const canonical = tekzoCanonical("/refurbished");
     const ogImage = str(seoData?.banner) || "/all-product-banner.webp";
 
     return {

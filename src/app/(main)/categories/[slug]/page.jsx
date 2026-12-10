@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import { getCategoryInfo, getCategoryProductsBySlug, getSearchProducts } from "@/lib/api";
 import { refineProducts } from "@/lib/catalogFilters";
 import QuickAnswers from "@/Components/SEO/QuickAnswers";
@@ -38,7 +39,7 @@ export async function generateMetadata({ params, searchParams }) {
         // Brand/page filters are variations of the same category, not distinct pages —
         // always canonicalize to the plain category URL so Google doesn't treat
         // ?brand=... / ?page=... as duplicate, uncanonicalized content.
-        const canonical = str(seo?.canonical) || `${baseUrl}/categories/${slug}`;
+        const canonical = tekzoCanonical(`/categories/${slug}`);
 
         // Get image - ensure it's an absolute URL
         // Convert relative URLs to absolute URLs

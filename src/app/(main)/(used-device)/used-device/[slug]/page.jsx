@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import { getPreOwnedProducts, getConditions, getStorages } from "@/lib/api";
 import PreOwnedDeviceClient from "@/Components/PreownedDevice/PreOwnedDeviceClient";
 import PageDescription from "@/Components/ReuseableComponent/PageDescription";
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }) {
         title: str(seo.title),
         description: str(seo.description),
         keywords: str(seo.tags),
-        alternates: { canonical: str(seo.canonical) },
+        alternates: { canonical: tekzoCanonical(`/used-device/${slug}`) },
         openGraph: {
             title: str(seo.title),
             description: str(seo.description),

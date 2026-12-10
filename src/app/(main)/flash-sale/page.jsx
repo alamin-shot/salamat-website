@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import Banner from "@/Components/ReuseableComponent/Banner";
 import ProductListJsonLd from "@/Components/SEO/ProductListJsonLd";
 import Section from "@/Components/ReuseableComponent/Section";
@@ -25,7 +26,7 @@ export async function generateMetadata() {
     const title = str(seo?.title) || "Flash Sale Gadgets in Bangladesh";
     const description = str(seo?.description) ||
         "Shop the latest Flash Sale deals at TEKZO Bangladesh. Save big on smartphones, chargers, power banks, cables, and audio devices. Limited-time offers available online.";
-    const canonical = str(seo?.canonical) || `${baseUrl}/flash-sale`;
+    const canonical = tekzoCanonical("/flash-sale");
     const siteName = str(seo?.siteName) || "TEKZO";
     const keywords = tagsOr(seo?.tags, [
         "Flash Sale Bangladesh",
@@ -111,7 +112,7 @@ export default async function FlashSalePage({ searchParams }) {
     const pageDescription = description || seo?.page_description || "";
 
     const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
-    const canonicalUrl = seo?.canonical || `${baseUrl}/flash-sale`;
+    const canonicalUrl = tekzoCanonical("/flash-sale");
 
     const jsonLd = {
         "@context": "https://schema.org",

@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import { getAllBrands, getBrandProducts, getSearchProducts } from "@/lib/api";
 import { refineProducts } from "@/lib/catalogFilters";
 import QuickAnswers from "@/Components/SEO/QuickAnswers";
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }) {
 
         const keywords = tagsOr(seo?.tags, [brandName, "tekzo", "bangladesh", "authorized dealer"]);
 
-        const canonical = str(seo?.canonical) || `${baseUrl}/brands/${slug}`;
+        const canonical = tekzoCanonical(`/brands/${slug}`);
 
         // Get image - ensure it's an absolute URL
         // Convert relative URLs to absolute URLs

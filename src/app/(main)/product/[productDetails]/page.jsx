@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 // app/products/[productDetails]/page.jsx
 import ProductJsonLd from "@/Components/SEO/ProductJsonLd";
 import QuickAnswers from "@/Components/SEO/QuickAnswers";
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }) {
 
         // preOwnedId/utm_source/etc. query variants are the same product page —
         // always canonicalize to the clean URL so they aren't flagged as duplicates.
-        const canonical = str(seo?.canonical) || `${baseUrl}/product/${productDetails}`;
+        const canonical = tekzoCanonical(`/product/${productDetails}`);
 
         // Get image - ensure it's an absolute URL
         // Convert relative URLs to absolute URLs

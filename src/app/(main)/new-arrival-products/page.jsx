@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import Banner from "@/Components/ReuseableComponent/Banner";
 import ProductListJsonLd from "@/Components/SEO/ProductListJsonLd";
 import Section from "@/Components/ReuseableComponent/Section";
@@ -18,7 +19,7 @@ export async function generateMetadata({ searchParams }) {
     const resolvedSearchParams = await searchParams;
     const page = Number(resolvedSearchParams?.page) || 1;
     const pageSuffix = page > 1 ? ` - Page ${page}` : "";
-    const canonical = page > 1 ? `/new-arrival-products?page=${page}` : "/new-arrival-products";
+    const canonical = tekzoCanonical(page > 1 ? `/new-arrival-products?page=${page}` : "/new-arrival-products");
 
     return {
         title: `New Arrivals${pageSuffix} — Latest Tech Products`,

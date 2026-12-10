@@ -1,3 +1,4 @@
+import { tekzoCanonical } from "@/lib/seo/jsonLd";
 import Banner from "@/Components/ReuseableComponent/Banner";
 import Breadcrumbs from "@/Components/ReuseableComponent/Breadcrumbs";
 import Pagination from "@/Components/Shop/Pagination";
@@ -19,7 +20,7 @@ export async function generateMetadata({ searchParams }) {
     const description = str(seo?.description) ?? "";
     const keywords = tagsOr(seo?.tags, []);
     const baseUrl = (process.env.NEXT_PUBLIC_URL || "https://www.tekzo.com.bd").replace(/\/$/, "");
-    const canonical = str(seo?.canonical) || `${baseUrl}/shop/offer`;
+    const canonical = tekzoCanonical("/shop/offer");
     const ogImage = str(seo?.ogImage) || "/all-product-banner.webp";
     const siteName = str(seo?.siteName);
 

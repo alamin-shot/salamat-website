@@ -66,3 +66,11 @@ export function pageCanonical(cmsCanonical, path) {
         return own;
     }
 }
+
+// Shop pages on this site mirror www.tekzo.com.bd, the original store.
+// Their canonical always points at the Tekzo copy so Google indexes Tekzo,
+// not this site. `path` must start with "/".
+export const TEKZO_URL = "https://www.tekzo.com.bd";
+export function tekzoCanonical(path) {
+    return `${TEKZO_URL}${path}`;
+}
