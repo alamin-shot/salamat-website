@@ -1,4 +1,5 @@
 import { tekzoCanonical } from "@/lib/seo/jsonLd";
+import { notFound } from "next/navigation";
 // app/products/[productDetails]/page.jsx
 import ProductJsonLd from "@/Components/SEO/ProductJsonLd";
 import QuickAnswers from "@/Components/SEO/QuickAnswers";
@@ -136,6 +137,11 @@ const ProductDetailsPage = async ({ params }) => {
         getSettings(),
         getPolicies(),
     ]);
+
+    // Product not found — show the 404 page instead of "Something went wrong"
+    if (!data) {
+        notFound();
+    }
 
     const seo = rec(data)?.seoData;
     const allBrands = await getBrands();

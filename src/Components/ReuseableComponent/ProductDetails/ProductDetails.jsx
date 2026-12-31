@@ -146,6 +146,7 @@ const MobileProductTopNav = ProductTopNav;
 export default function ProductDetails({ productDetails, relatedProductsData, reviewsData, supportPhone, companySetting, policies = [], afterDetails }) {
     // `productDetails?.x` reads; non-optional `productDetails.x` reads use fieldsOf (throws for null, as before)
     const pd = rec(productDetails);
+    if (!pd) return null;
     const [internalSetting, setInternalSetting] = useState(companySetting || null);
     const [internalPolicies, setInternalPolicies] = useState(lengthOpt(policies) ? policies : null);
 
